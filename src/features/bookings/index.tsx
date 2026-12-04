@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { formatDistanceToNow, format } from 'date-fns'
 import { getRouteApi } from '@tanstack/react-router'
 import { th } from 'date-fns/locale'
-import { RefreshCw, Store } from 'lucide-react'
+import { ArrowLeftRight, RefreshCw, Store } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -36,7 +36,9 @@ import type {
   BookingStatus,
   BookingWithDetails,
 } from '@/features/events/data/types'
+import { canChangeTables } from './can-change'
 import { BookingSheet } from './components/booking-sheet'
+import { ChangeTablesDialog } from './components/change-tables-dialog'
 
 const route = getRouteApi('/_authenticated/bookings/')
 
@@ -55,6 +57,7 @@ export function Bookings() {
   const eventId = search.event
   const [q, setQ] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
+  const [moveId, setMoveId] = useState<string | null>(null)
   const { data: events = [] } = useEvents()
   const { data = [], isLoading, error } = useBookings({ eventId, status })
   const release = useReleaseExpired()
@@ -77,6 +80,7 @@ export function Bookings() {
     )
   }, [data, q])
   const open = data.find((b) => b.id === openId) ?? null
+  const moving = data.find((b) => b.id === moveId) ?? null
   const { data: logoUrls, isError: logoError } = useLogoUrls(
     rows.map((b) => b.logo_path).filter((p): p is string => !!p)
   )
@@ -162,6 +166,7 @@ export function Bookings() {
               <TableHead>สถานะ</TableHead>
               <TableHead className='hidden lg:table-cell'>งาน</TableHead>
               <TableHead className='hidden md:table-cell'>เวลา</TableHead>
+              <TableHead className='w-0' />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -228,19 +233,33 @@ export function Bookings() {
                       locale: th,
                     })}
                   </TableCell>
+                  <TableCell className='text-end'>
+                    {canChangeTables(b.status) && (
+                      <Button
+                        size='sm'
+                        variant='outline'
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setMoveId(b.id)
+                        }}
+                      >
+                        <ArrowLeftRight /> เปลี่ยนโต๊ะ
+                      </Button>
+                    )}
+                  </TableCell>
                 </TableRow>
               )
             })}
             {!isLoading && rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={7} className='h-24 text-center'>
+                <TableCell colSpan={8} className='h-24 text-center'>
                   ไม่มีรายการ
                 </TableCell>
               </TableRow>
             )}
             {isLoading && (
               <TableRow>
-                <TableCell colSpan={7} className='h-24 text-center'>
+                <TableCell colSpan={8} className='h-24 text-center'>
                   กำลังโหลด…
                 </TableCell>
               </TableRow>
@@ -252,7 +271,18 @@ export function Bookings() {
       <BookingSheet
         booking={open}
         onOpenChange={(o) => !o && setOpenId(null)}
+        onChangeTables={(id) => {
+          setOpenId(null)
+          setMoveId(id)
+        }}
       />
+      {moving && (
+        <ChangeTablesDialog
+          booking={moving}
+          open={!!moving}
+          onOpenChange={(o) => !o && setMoveId(null)}
+        />
+      )}
     </AdminPage>
   )
 }

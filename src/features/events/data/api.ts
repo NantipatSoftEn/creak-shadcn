@@ -377,6 +377,20 @@ export const useCancelBooking = () =>
     )
   )
 
+export const useChangeBookingTables = () =>
+  useBookingMutation(
+    async (a: { bookingId: string; tableIds: string[]; note?: string }) =>
+      (
+        unwrap(
+          await supabase.rpc('change_booking_tables', {
+            p_booking_id: a.bookingId,
+            p_table_ids: a.tableIds,
+            p_note: a.note ?? null,
+          })
+        ) as { old_total: number; new_total: number }[]
+      )[0]
+  )
+
 export const useReleaseExpired = () =>
   useBookingMutation(
     async () => unwrap(await supabase.rpc('release_expired_holds')) as number

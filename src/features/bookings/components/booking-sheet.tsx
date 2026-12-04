@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { format } from 'date-fns'
-import { Check, ExternalLink, ImageOff, X } from 'lucide-react'
+import { ArrowLeftRight, Check, ExternalLink, ImageOff, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -30,6 +30,7 @@ import type {
   BookingWithDetails,
   PaymentSlip,
 } from '@/features/events/data/types'
+import { canChangeTables } from '../can-change'
 
 const dt = (s: string | null) =>
   s ? format(new Date(s), 'd MMM yyyy HH:mm') : '-'
@@ -37,9 +38,11 @@ const dt = (s: string | null) =>
 export function BookingSheet({
   booking: b,
   onOpenChange,
+  onChangeTables,
 }: {
   booking: BookingWithDetails | null
   onOpenChange: (o: boolean) => void
+  onChangeTables: (bookingId: string) => void
 }) {
   const [cancelOpen, setCancelOpen] = useState(false)
   const cancel = useCancelBooking()
@@ -170,6 +173,11 @@ export function BookingSheet({
                 ))}
               </div>
 
+              {canChangeTables(b.status) && (
+                <Button variant='outline' onClick={() => onChangeTables(b.id)}>
+                  <ArrowLeftRight /> เปลี่ยนโต๊ะ
+                </Button>
+              )}
               {canCancel && (
                 <Button
                   variant='outline'
