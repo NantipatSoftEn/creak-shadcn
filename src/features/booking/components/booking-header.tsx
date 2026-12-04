@@ -5,6 +5,9 @@ import { AppVersion } from '@/components/app-version'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { CustomerAccount } from './customer-account'
 
+/** Customer Google sign-in button is hidden for now; set to true to bring it back. */
+const SHOW_CUSTOMER_LOGIN = false
+
 /** Header of the public booking pages, with a link to the back office for everyone. */
 export function BookingHeader() {
   return (
@@ -24,7 +27,7 @@ export function BookingHeader() {
         <div className='flex items-center gap-2'>
           <AppVersion className='max-sm:hidden' />
           <ThemeSwitch />
-          <CustomerAccount />
+          {SHOW_CUSTOMER_LOGIN && <CustomerAccount />}
         </div>
       </div>
     </header>

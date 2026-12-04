@@ -191,7 +191,8 @@ function BookingFormView({
       setF((p) => ({ ...p, [k]: v }))
 
   const tablesTotal = tables.reduce((s, t) => s + priceOf(t, zones), 0)
-  const power = f.needs_power ? event.power_fee * tables.length : 0
+  // electricity is charged once per shop (booking), whatever the number of tables
+  const power = f.needs_power ? event.power_fee : 0
   const total = tablesTotal + power
   const phone = f.phone.replace(/[\s-]/g, '')
   const errors = {
@@ -343,8 +344,7 @@ function BookingFormView({
             />
             <Zap className='size-4 text-amber-500' />
             <span className='font-medium'>
-              ต้องใช้ไฟฟ้าในบูท (+{baht(event.power_fee)} บาท
-              {tables.length > 1 && ' / โต๊ะ'})
+              ต้องใช้ไฟฟ้าในบูท (+{baht(event.power_fee)} บาท / ร้าน)
             </span>
           </label>
         )}

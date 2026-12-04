@@ -252,7 +252,7 @@ function EventForm({
       </div>
       <div className='grid grid-cols-[8rem_1fr] gap-3'>
         <div className='grid content-start gap-2'>
-          <Label htmlFor='ev-power'>ค่าไฟต่อบูท (บาท)</Label>
+          <Label htmlFor='ev-power'>ค่าไฟต่อร้าน (บาท)</Label>
           <Input
             id='ev-power'
             type='number'
@@ -260,7 +260,7 @@ function EventForm({
             value={f.power_fee}
             onChange={(e) => set('power_fee', Number(e.target.value))}
           />
-          <p className='text-xs text-muted-foreground'>0 = ไม่มีตัวเลือกไฟ</p>
+          <p className='text-xs text-muted-foreground'>คิดครั้งเดียวต่อการจอง ไม่ว่าจองกี่โต๊ะ · 0 = ไม่มีตัวเลือกไฟ</p>
         </div>
         <div className='grid gap-2'>
           <Label htmlFor='ev-cats'>ประเภทสินค้า (บรรทัดละ 1 ประเภท)</Label>

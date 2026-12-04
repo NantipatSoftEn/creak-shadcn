@@ -94,7 +94,8 @@ function ChangeTablesBody({
     .filter((t) => currentIds.has(t.id))
     .sort((x, y) => x.code.localeCompare(y.code, undefined, { numeric: true }))
 
-  const power = b.needs_power ? (event?.power_fee ?? 0) * chosen.length : 0
+  // electricity is charged once per shop, not per table
+  const power = b.needs_power ? (event?.power_fee ?? 0) : 0
   const newTotal = chosen.reduce((s, t) => s + priceOf(t, zones), 0) + power
   const diff = newTotal - b.total_amount
   const unchanged =
