@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { formatDistanceToNow, format } from 'date-fns'
 import { getRouteApi } from '@tanstack/react-router'
 import { th } from 'date-fns/locale'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw, Store } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -29,9 +29,13 @@ import {
   useBookingsRealtime,
   useEvents,
   useReleaseExpired,
+  useLogoUrls,
 } from '@/features/events/data/api'
 import { baht, bookingStatusLabel } from '@/features/events/data/constants'
-import type { BookingStatus } from '@/features/events/data/types'
+import type {
+  BookingStatus,
+  BookingWithDetails,
+} from '@/features/events/data/types'
 import { BookingSheet } from './components/booking-sheet'
 
 const route = getRouteApi('/_authenticated/bookings/')
@@ -73,6 +77,9 @@ export function Bookings() {
     )
   }, [data, q])
   const open = data.find((b) => b.id === openId) ?? null
+  const { data: logoUrls, isError: logoError } = useLogoUrls(
+    rows.map((b) => b.logo_path).filter((p): p is string => !!p)
+  )
 
   return (
     <AdminPage
@@ -149,7 +156,7 @@ export function Bookings() {
           <TableHeader>
             <TableRow>
               <TableHead>เลขจอง</TableHead>
-              <TableHead>ลูกค้า</TableHead>
+              <TableHead>ร้าน / ลูกค้า</TableHead>
               <TableHead>โต๊ะ</TableHead>
               <TableHead className='text-end'>ยอด</TableHead>
               <TableHead>สถานะ</TableHead>
@@ -170,17 +177,30 @@ export function Bookings() {
                     {b.booking_no}
                   </TableCell>
                   <TableCell>
-                    <div className='font-medium'>{b.customer_name}</div>
-                    <div className='text-xs text-muted-foreground'>
-                      {b.phone}
-                      {b.shop_name && ` · ${b.shop_name}`}
+                    <div className='flex items-center gap-3'>
+                      <ShopLogo
+                        url={b.logo_path ? logoUrls?.get(b.logo_path) : null}
+                        hasLogo={!!b.logo_path && !logoError}
+                      />
+                      <div className='min-w-0'>
+                        <div className='truncate font-semibold'>
+                          {b.shop_name || (
+                            <span className='font-normal text-muted-foreground'>
+                              (ไม่ระบุร้าน)
+                            </span>
+                          )}
+                        </div>
+                        <div className='truncate text-sm'>
+                          {b.customer_name}
+                        </div>
+                        <div className='text-xs text-muted-foreground'>
+                          {b.phone}
+                        </div>
+                      </div>
                     </div>
                   </TableCell>
-                  <TableCell className='max-w-40 truncate'>
-                    {b.booking_tables
-                      .map((x) => x.table?.code)
-                      .filter(Boolean)
-                      .join(', ')}
+                  <TableCell>
+                    <TableChips items={b.booking_tables} />
                   </TableCell>
                   <TableCell className='text-end tabular-nums'>
                     {baht(b.total_amount)}
@@ -234,5 +254,117 @@ export function Bookings() {
         onOpenChange={(o) => !o && setOpenId(null)}
       />
     </AdminPage>
+  )
+}
+
+function ShopLogo({
+  url,
+  hasLogo,
+}: {
+  url: string | null | undefined
+  hasLogo: boolean
+}) {
+  return (
+    <div className='flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-white'>
+      {url ? (
+        <img
+          src={url}
+          alt=''
+          loading='lazy'
+          className='size-full object-contain'
+        />
+      ) : hasLogo ? (
+        <span className='size-full animate-pulse bg-muted' />
+      ) : (
+        <Store className='size-6 text-zinc-400' />
+      )}
+    </div>
+  )
+}
+
+type Chip = { label: string; count: number; color: string; zone: string }
+
+/** S01,S02,S03,S05 -> "S01–S03", "S05": runs of neighbouring tables in one zone become one chip. */
+function chipsOf(items: BookingWithDetails['booking_tables']): Chip[] {
+  const parse = (code: string) => {
+    const m = /^(.*?)(\d+)$/.exec(code)
+    return m ? { pre: m[1], n: Number(m[2]) } : { pre: code, n: NaN }
+  }
+  const tables = items
+    .map((x) => x.table)
+    .filter((t): t is NonNullable<typeof t> => !!t)
+    .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))
+  const chips: Chip[] = []
+  let run: {
+    first: string
+    last: string
+    count: number
+    color: string
+    zone: string
+    pre: string
+    n: number
+  } | null = null
+  const flush = () => {
+    if (!run) return
+    chips.push({
+      label: run.count > 1 ? `${run.first}–${run.last}` : run.first,
+      count: run.count,
+      color: run.color,
+      zone: run.zone,
+    })
+  }
+  for (const t of tables) {
+    const { pre, n } = parse(t.code)
+    const color = t.zone?.color ?? '#64748b'
+    if (run && run.pre === pre && run.color === color && n === run.n + 1) {
+      run.last = t.code
+      run.n = n
+      run.count++
+      continue
+    }
+    flush()
+    run = {
+      first: t.code,
+      last: t.code,
+      count: 1,
+      color,
+      zone: t.zone?.name ?? '',
+      pre,
+      n,
+    }
+  }
+  flush()
+  return chips
+}
+
+function TableChips({
+  items,
+}: {
+  items: BookingWithDetails['booking_tables']
+}) {
+  const chips = chipsOf(items)
+  return (
+    <div className='flex max-w-64 flex-wrap items-center gap-1'>
+      {chips.map((c) => (
+        <span
+          key={c.label}
+          title={`${c.zone}${c.count > 1 ? ` · ${c.count} โต๊ะ` : ''}`}
+          className='inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold text-white shadow-sm'
+          style={{ backgroundColor: c.color }}
+        >
+          {c.label}
+          {c.count > 1 && (
+            <span className='rounded bg-black/25 px-1 text-[10px] font-medium'>
+              {c.count}
+            </span>
+          )}
+        </span>
+      ))}
+      {items.length > 1 && (
+        <span className='ms-0.5 text-xs text-muted-foreground'>
+          รวม {items.length} โต๊ะ
+        </span>
+      )}
+    </div>
   )
 }

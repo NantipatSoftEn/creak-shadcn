@@ -155,3 +155,39 @@ export function friendlyError(msg: string) {
 
 export const priceOf = (t: BoothTable, zones: Zone[]) =>
   t.price_override ?? zones.find((z) => z.id === t.zone_id)?.price ?? 0
+
+/**
+ * Logos of confirmed bookings, by table id, as short-lived signed URLs.
+ * `bookedKey` changes whenever a table turns booked, so the list refreshes with the plan.
+ */
+export function useBookedLogos(eventId: string, bookedKey: string) {
+  return useQuery({
+    queryKey: ['booked-logos', eventId, bookedKey],
+    enabled: bookedKey.length > 0,
+    staleTime: 30 * 60 * 1000,
+    retry: false,
+    queryFn: async () => {
+      const logos = new Map<string, string>()
+      const { data, error } = await supabase.rpc('booked_logos', {
+        p_event_id: eventId,
+      })
+      // logos are a nice extra: never break the plan over them
+      if (error || !data?.length) return logos
+      const rows = data as { table_id: string; logo_path: string }[]
+      const paths = [...new Set(rows.map((r) => r.logo_path))]
+      const signed = await supabase.storage
+        .from('logos')
+        .createSignedUrls(paths, 60 * 60)
+      const urlOf = new Map(
+        (signed.data ?? [])
+          .filter((s) => s.signedUrl && s.path)
+          .map((s) => [s.path!, s.signedUrl])
+      )
+      for (const r of rows) {
+        const url = urlOf.get(r.logo_path)
+        if (url) logos.set(r.table_id, url)
+      }
+      return logos
+    },
+  })
+}

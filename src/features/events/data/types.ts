@@ -113,7 +113,11 @@ export type BookingWithDetails = Booking & {
   event: Pick<McEvent, 'id' | 'name'> | null
   booking_tables: {
     price: number
-    table: Pick<BoothTable, 'id' | 'code'> | null
+    table:
+      | (Pick<BoothTable, 'id' | 'code'> & {
+          zone: Pick<Zone, 'name' | 'color'> | null
+        })
+      | null
   }[]
   payment_slips: PaymentSlip[]
 }

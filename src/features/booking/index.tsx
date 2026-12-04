@@ -17,7 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { useTables, useTablesRealtime } from '@/features/events/data/api'
 import type { BoothTable } from '@/features/events/data/types'
-import { priceOf, usePublicEvent } from './api'
+import { priceOf, useBookedLogos, usePublicEvent } from './api'
 import { BookingPlan, PlanLegend } from './components/booking-plan'
 import { Cart } from './components/cart'
 import { CheckoutDialog } from './components/checkout-dialog'
@@ -57,6 +57,12 @@ function BookingView({
 }: NonNullable<ReturnType<typeof usePublicEvent>['data']>) {
   const { data: tables = [] } = useTables(event.id)
   useTablesRealtime(event.id)
+  const bookedKey = tables
+    .filter((t) => t.status === 'booked')
+    .map((t) => t.id)
+    .sort()
+    .join(',')
+  const { data: logos } = useBookedLogos(event.id, bookedKey)
   const [activeZone, setActiveZone] = useState<string | null>(null)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [checkout, setCheckout] = useState(false)
@@ -196,6 +202,7 @@ function BookingView({
             activeZone={activeZone}
             selected={selected}
             onToggle={toggle}
+            logos={logos}
           />
         </div>
         <div className='hidden lg:block'>

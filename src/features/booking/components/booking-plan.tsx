@@ -17,6 +17,8 @@ type Props = {
   activeZone: string | null
   selected: Set<string>
   onToggle: (t: BoothTable) => void
+  /** shop logos of confirmed bookings, by table id */
+  logos?: Map<string, string>
 }
 
 const GOLD = '#f5b301'
@@ -30,6 +32,7 @@ export function BookingPlan({
   activeZone,
   selected,
   onToggle,
+  logos,
 }: Props) {
   const W = event.canvas_width
   const H = event.canvas_height
@@ -121,6 +124,9 @@ export function BookingPlan({
               Math.min(t.h * 0.4, (t.w / Math.max(t.code.length, 2)) * 1.45)
             )
             const price = t.price_override ?? zone?.price ?? 0
+            const booked = t.status === 'booked'
+            const logo = booked ? logos?.get(t.id) : undefined
+            const r = Math.min(7, t.h / 5)
             const label =
               t.status === 'booked'
                 ? 'จองแล้ว'
@@ -147,7 +153,8 @@ export function BookingPlan({
                 className='outline-none [&:focus-visible>rect]:stroke-foreground'
                 style={{
                   cursor: free ? 'pointer' : 'not-allowed',
-                  opacity: dim ? 0.18 : t.status === 'booked' ? 0.45 : 1,
+                  // a booked table with a logo stays readable: only its gray tile is faded
+                  opacity: dim ? 0.18 : booked && !logo ? 0.45 : 1,
                   transition: 'opacity .2s',
                 }}
               >
@@ -157,17 +164,31 @@ export function BookingPlan({
                   y={t.y}
                   width={t.w}
                   height={t.h}
-                  rx={Math.min(7, t.h / 5)}
+                  rx={r}
                   fill={fill ?? '#64748b'}
+                  opacity={logo ? 0.45 : 1}
                   stroke={mine ? GOLD : 'transparent'}
                   strokeWidth={mine ? 5 : 3}
                 />
+                {logo && (
+                  // whole logo on top, table code in a small strip under it
+                  <image
+                    href={logo}
+                    x={t.x + 4}
+                    y={t.y + 4}
+                    width={t.w - 8}
+                    height={t.h - 22}
+                    preserveAspectRatio='xMidYMid meet'
+                    opacity={0.6}
+                    pointerEvents='none'
+                  />
+                )}
                 <text
                   x={t.x + t.w / 2}
-                  y={t.y + t.h / 2}
+                  y={logo ? t.y + t.h - 9 : t.y + t.h / 2}
                   dominantBaseline='central'
                   textAnchor='middle'
-                  fontSize={fs}
+                  fontSize={logo ? Math.min(12, fs) : fs}
                   fontWeight={700}
                   fill={
                     t.status === 'held' || t.status === 'blocked'

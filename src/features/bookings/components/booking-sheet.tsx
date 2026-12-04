@@ -68,6 +68,12 @@ export function BookingSheet({
             </SheetHeader>
             <div className='grid gap-5 px-4 pb-6'>
               <dl className='grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1.5 text-sm'>
+                {b.shop_name && (
+                  <>
+                    <dt className='text-muted-foreground'>ร้าน / แบรนด์</dt>
+                    <dd className='font-medium'>{b.shop_name}</dd>
+                  </>
+                )}
                 <dt className='text-muted-foreground'>ชื่อ</dt>
                 <dd>{b.customer_name}</dd>
                 <dt className='text-muted-foreground'>เบอร์</dt>
@@ -76,12 +82,6 @@ export function BookingSheet({
                     {b.phone}
                   </a>
                 </dd>
-                {b.shop_name && (
-                  <>
-                    <dt className='text-muted-foreground'>ร้าน / แบรนด์</dt>
-                    <dd className='font-medium'>{b.shop_name}</dd>
-                  </>
-                )}
                 {b.product_category && (
                   <>
                     <dt className='text-muted-foreground'>ประเภทสินค้า</dt>
@@ -379,7 +379,7 @@ function LogoPreview({ path }: { path: string }) {
           <img
             src={url}
             alt='โลโก้ร้าน'
-            className='size-16 rounded object-contain'
+            className='size-32 rounded bg-white object-contain'
           />
           เปิดไฟล์ขนาดเต็มเพื่อดาวน์โหลด
           <ExternalLink className='ms-auto size-4' />

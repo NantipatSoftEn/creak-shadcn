@@ -33,3 +33,5 @@ dist-ssr
 **/__screenshots__/
 .vitest-attachments/
 /.tanstack
+# local test images for the dev auto-fill button
+/public/dev-fixtures

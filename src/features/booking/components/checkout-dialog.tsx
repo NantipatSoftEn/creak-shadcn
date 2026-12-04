@@ -1,5 +1,12 @@
-import { useEffect, useState } from 'react'
-import { CircleCheck, Copy, ImagePlus, Loader2, Zap } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  CircleCheck,
+  Copy,
+  ImagePlus,
+  Loader2,
+  WandSparkles,
+  Zap,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -29,6 +36,7 @@ import {
   priceOf,
   useCreateBooking,
 } from '../api'
+import { DEV_MODE, devFill } from '../dev-fill'
 
 type Props = {
   open: boolean
@@ -41,6 +49,21 @@ type Props = {
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_BYTES = 8 * 1024 * 1024
+const LOGO_MIN = 500
+
+/** Logos show on the table in the plan: big enough, and not a long banner. */
+async function checkLogo(f: File) {
+  const bmp = await createImageBitmap(f).catch(() => null)
+  if (!bmp) return 'เปิดรูปโลโก้ไม่ได้ ลองไฟล์อื่น'
+  const { width: w, height: h } = bmp
+  bmp.close()
+  if (Math.min(w, h) < LOGO_MIN)
+    return `โลโก้เล็กไป (${w}×${h} px) ต้องอย่างน้อย ${LOGO_MIN}×${LOGO_MIN} px`
+  if (Math.max(w, h) / Math.min(w, h) > 2)
+    return `สัดส่วนโลโก้ยาวเกินไป (${w}×${h} px) ใช้ภาพสี่เหลี่ยมจัตุรัสหรือใกล้เคียง`
+  return null
+}
+
 const baht = (n: number) => n.toLocaleString('th-TH')
 
 const emptyForm = (event: McEvent): BookingForm => ({
@@ -101,6 +124,18 @@ function BookingFormView({
   const [logo, setLogo] = useState<File | null>(null)
   const [tried, setTried] = useState(false)
   const create = useCreateBooking()
+  const [filling, setFilling] = useState(false)
+  const autoFill = async () => {
+    setFilling(true)
+    try {
+      const d = await devFill(event)
+      setF(d.form)
+      setSlip(d.slip)
+      setLogo(d.logo)
+    } finally {
+      setFilling(false)
+    }
+  }
   const set =
     <K extends keyof BookingForm>(k: K) =>
     (v: BookingForm[K]) =>
@@ -146,6 +181,22 @@ function BookingFormView({
   return (
     <form onSubmit={submit} noValidate>
       <DialogHeader className='sticky top-0 z-10 border-b bg-background px-6 pt-6 pb-4 text-start'>
+        {DEV_MODE && (
+          <button
+            type='button'
+            title='กรอกข้อมูลทดสอบ (dev mode)'
+            aria-label='กรอกข้อมูลทดสอบ'
+            onClick={autoFill}
+            disabled={filling}
+            className='absolute end-12 top-4 rounded-md p-1.5 text-muted-foreground/40 transition hover:bg-muted hover:text-amber-500'
+          >
+            {filling ? (
+              <Loader2 className='size-4 animate-spin' />
+            ) : (
+              <WandSparkles className='size-4' />
+            )}
+          </button>
+        )}
         <DialogTitle className='text-xl'>
           {single ? `โต๊ะ ${single.code}` : `${tables.length} โต๊ะ`}
         </DialogTitle>
@@ -278,10 +329,11 @@ function BookingFormView({
           placeholder='LOGO'
           file={logo}
           onChange={setLogo}
+          check={checkLogo}
         />
         <p className='-mt-2 text-xs text-muted-foreground'>
-          รองรับ JPG / PNG / WebP · แนะนำอย่างน้อย 1240×1748 px เพื่อพิมพ์ขนาด
-          A6
+          รองรับ JPG / PNG / WebP · ภาพสี่เหลี่ยมจัตุรัส แนะนำ 1000×1000 px
+          (อย่างน้อย {LOGO_MIN}×{LOGO_MIN} px) · โลโก้จะแสดงบนโต๊ะในผัง
         </p>
       </div>
 
@@ -432,6 +484,7 @@ function FilePick({
   file,
   onChange,
   error,
+  check,
 }: {
   id: string
   label: string
@@ -440,20 +493,24 @@ function FilePick({
   file: File | null
   onChange: (f: File | null) => void
   error?: string | false
+  /** extra check on the picked file; returns an error message or null */
+  check?: (f: File) => Promise<string | null>
 }) {
-  const [url, setUrl] = useState<string | null>(null)
+  // the preview follows the file, so a file set from outside (auto-fill) shows too
+  const url = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
   useEffect(
     () => () => {
       if (url) URL.revokeObjectURL(url)
     },
     [url]
   )
-  const pick = (f: File | null) => {
+  const pick = async (f: File | null) => {
     if (f && !IMAGE_TYPES.includes(f.type))
       return toast.error('รองรับเฉพาะ JPG, PNG หรือ WebP')
     if (f && f.size > MAX_BYTES) return toast.error('ไฟล์ใหญ่เกิน 8MB')
+    const problem = f && check ? await check(f) : null
+    if (problem) return toast.error(problem)
     onChange(f)
-    setUrl(f ? URL.createObjectURL(f) : null)
   }
   return (
     <div className='grid gap-2'>

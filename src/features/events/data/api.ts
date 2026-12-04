@@ -271,7 +271,7 @@ export function useTablesRealtime(eventId: string) {
 // ------------------------------------------------------------------ bookings
 
 const bookingSelect =
-  '*, event:events(id,name), booking_tables(price, table:tables(id,code)), payment_slips(*)'
+  '*, event:events(id,name), booking_tables(price, table:tables(id,code,zone:zones(name,color))), payment_slips(*)'
 
 export function useBookings(filter: {
   eventId?: string
@@ -506,4 +506,25 @@ export async function setTablesSaleStatus(
       .in('status', ['available', 'blocked'])
       .select('id')
   ) as { id: string }[]
+}
+
+/** Signed URLs for many shop logos at once (admin only), by storage path. */
+export function useLogoUrls(paths: string[]) {
+  const key = [...new Set(paths)].sort()
+  return useQuery({
+    queryKey: ['logo-urls', key],
+    enabled: key.length > 0,
+    staleTime: 50 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase.storage
+        .from('logos')
+        .createSignedUrls(key, 60 * 60)
+      if (error) throw new Error(error.message)
+      return new Map(
+        data
+          .filter((d) => d.path && d.signedUrl)
+          .map((d) => [d.path!, d.signedUrl])
+      )
+    },
+  })
 }
