@@ -13,6 +13,11 @@ export type McEvent = {
   canvas_width: number
   canvas_height: number
   bank_info: string | null
+  bank_name: string | null
+  bank_account_no: string | null
+  bank_account_name: string | null
+  power_fee: number
+  product_categories: string[]
   note: string | null
   created_at: string
 }
@@ -95,6 +100,10 @@ export type Booking = {
   status: BookingStatus
   expires_at: string | null
   customer_note: string | null
+  product_category: string | null
+  needs_power: boolean
+  power_fee: number
+  logo_path: string | null
   admin_note: string | null
   confirmed_at: string | null
   created_at: string

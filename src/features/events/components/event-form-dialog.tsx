@@ -37,7 +37,7 @@ const fromLocal = (v: string) => (v ? new Date(v).toISOString() : null)
 export function EventFormDialog({ open, onOpenChange, event, onSaved }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='sm:max-w-lg'>
+      <DialogContent className='max-h-[92svh] overflow-y-auto sm:max-w-lg'>
         {open && (
           <EventForm
             event={event}
@@ -69,6 +69,19 @@ function EventForm({
     status: (event?.status ?? 'draft') as EventStatus,
     hold_minutes: event?.hold_minutes ?? 15,
     bank_info: event?.bank_info ?? '',
+    bank_name: event?.bank_name ?? '',
+    bank_account_no: event?.bank_account_no ?? '',
+    bank_account_name: event?.bank_account_name ?? '',
+    power_fee: event?.power_fee ?? 500,
+    categories: (
+      event?.product_categories ?? [
+        'การ์ด / ของสะสม',
+        'การ์ดเกม (TCG)',
+        'ฟิกเกอร์ / โมเดล',
+        'อุปกรณ์เสริม (ซอง กล่อง แฟ้ม)',
+        'อื่นๆ',
+      ]
+    ).join('\n'),
   })
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) =>
     setF((p) => ({ ...p, [k]: v }))
@@ -87,6 +100,14 @@ function EventForm({
         status: f.status,
         hold_minutes: Number(f.hold_minutes) || 15,
         bank_info: f.bank_info || null,
+        bank_name: f.bank_name || null,
+        bank_account_no: f.bank_account_no || null,
+        bank_account_name: f.bank_account_name || null,
+        power_fee: Number(f.power_fee) || 0,
+        product_categories: f.categories
+          .split('\n')
+          .map((c) => c.trim())
+          .filter(Boolean),
       },
       {
         onSuccess: (ev) => {
@@ -190,14 +211,66 @@ function EventForm({
           onChange={(e) => set('hold_minutes', Number(e.target.value))}
         />
       </div>
-      <div className='grid gap-2'>
-        <Label htmlFor='ev-bank'>บัญชีรับโอน / PromptPay</Label>
-        <Textarea
-          id='ev-bank'
-          rows={2}
-          value={f.bank_info}
-          onChange={(e) => set('bank_info', e.target.value)}
-        />
+      <div className='grid gap-3 rounded-lg border p-3'>
+        <p className='text-sm font-medium'>บัญชีรับโอน</p>
+        <div className='grid grid-cols-2 gap-3'>
+          <div className='grid gap-2'>
+            <Label htmlFor='ev-bank-name'>ธนาคาร</Label>
+            <Input
+              id='ev-bank-name'
+              placeholder='ธนาคารไทยพาณิชย์ (SCB)'
+              value={f.bank_name}
+              onChange={(e) => set('bank_name', e.target.value)}
+            />
+          </div>
+          <div className='grid gap-2'>
+            <Label htmlFor='ev-bank-no'>เลขบัญชี</Label>
+            <Input
+              id='ev-bank-no'
+              value={f.bank_account_no}
+              onChange={(e) => set('bank_account_no', e.target.value)}
+            />
+          </div>
+        </div>
+        <div className='grid gap-2'>
+          <Label htmlFor='ev-bank-acc'>ชื่อบัญชี</Label>
+          <Input
+            id='ev-bank-acc'
+            value={f.bank_account_name}
+            onChange={(e) => set('bank_account_name', e.target.value)}
+          />
+        </div>
+        <div className='grid gap-2'>
+          <Label htmlFor='ev-bank'>ข้อความเพิ่มเติม (ไม่บังคับ)</Label>
+          <Textarea
+            id='ev-bank'
+            rows={2}
+            value={f.bank_info}
+            onChange={(e) => set('bank_info', e.target.value)}
+          />
+        </div>
+      </div>
+      <div className='grid grid-cols-[8rem_1fr] gap-3'>
+        <div className='grid content-start gap-2'>
+          <Label htmlFor='ev-power'>ค่าไฟต่อบูท (บาท)</Label>
+          <Input
+            id='ev-power'
+            type='number'
+            min={0}
+            value={f.power_fee}
+            onChange={(e) => set('power_fee', Number(e.target.value))}
+          />
+          <p className='text-xs text-muted-foreground'>0 = ไม่มีตัวเลือกไฟ</p>
+        </div>
+        <div className='grid gap-2'>
+          <Label htmlFor='ev-cats'>ประเภทสินค้า (บรรทัดละ 1 ประเภท)</Label>
+          <Textarea
+            id='ev-cats'
+            rows={4}
+            value={f.categories}
+            onChange={(e) => set('categories', e.target.value)}
+          />
+        </div>
       </div>
       <DialogFooter>
         <Button type='submit' disabled={save.isPending}>

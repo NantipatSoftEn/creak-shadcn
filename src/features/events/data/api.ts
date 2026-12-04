@@ -322,9 +322,12 @@ export function useBookingsRealtime() {
   }, [qc])
 }
 
-export async function slipUrl(path: string) {
+export async function slipUrl(
+  path: string,
+  bucket: 'slips' | 'logos' = 'slips'
+) {
   const { data, error } = await supabase.storage
-    .from('slips')
+    .from(bucket)
     .createSignedUrl(path, 60 * 10)
   if (error) throw new Error(error.message)
   return data.signedUrl

@@ -78,10 +78,18 @@ export function BookingSheet({
                 </dd>
                 {b.shop_name && (
                   <>
-                    <dt className='text-muted-foreground'>ร้าน</dt>
-                    <dd>{b.shop_name}</dd>
+                    <dt className='text-muted-foreground'>ร้าน / แบรนด์</dt>
+                    <dd className='font-medium'>{b.shop_name}</dd>
                   </>
                 )}
+                {b.product_category && (
+                  <>
+                    <dt className='text-muted-foreground'>ประเภทสินค้า</dt>
+                    <dd>{b.product_category}</dd>
+                  </>
+                )}
+                <dt className='text-muted-foreground'>ไฟฟ้าในบูท</dt>
+                <dd>{b.needs_power ? 'ต้องการ' : 'ไม่ต้องการ'}</dd>
                 {b.line_id && (
                   <>
                     <dt className='text-muted-foreground'>LINE</dt>
@@ -124,11 +132,19 @@ export function BookingSheet({
                     <span className='tabular-nums'>{baht(x.price)}</span>
                   </div>
                 ))}
+                {b.power_fee > 0 && (
+                  <div className='flex justify-between border-b px-3 py-2 text-sm'>
+                    <span>ค่าไฟฟ้า</span>
+                    <span className='tabular-nums'>{baht(b.power_fee)}</span>
+                  </div>
+                )}
                 <div className='flex justify-between bg-muted/50 px-3 py-2 text-sm font-semibold'>
                   <span>ยอดที่ต้องชำระ</span>
                   <span className='tabular-nums'>{baht(b.total_amount)}</span>
                 </div>
               </div>
+
+              {b.logo_path && <LogoPreview path={b.logo_path} />}
 
               <div className='grid gap-3'>
                 <h3 className='font-semibold'>
@@ -334,6 +350,42 @@ function SlipCard({
             </Button>
           </div>
         </div>
+      )}
+    </div>
+  )
+}
+
+function LogoPreview({ path }: { path: string }) {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    let alive = true
+    slipUrl(path, 'logos')
+      .then((u) => alive && setUrl(u))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [path])
+  return (
+    <div className='grid gap-2'>
+      <h3 className='font-semibold'>โลโก้ร้าน</h3>
+      {url ? (
+        <a
+          href={url}
+          target='_blank'
+          rel='noreferrer'
+          className='flex items-center gap-3 rounded-md border p-2 text-sm hover:bg-muted/50'
+        >
+          <img
+            src={url}
+            alt='โลโก้ร้าน'
+            className='size-16 rounded object-contain'
+          />
+          เปิดไฟล์ขนาดเต็มเพื่อดาวน์โหลด
+          <ExternalLink className='ms-auto size-4' />
+        </a>
+      ) : (
+        <p className='text-sm text-muted-foreground'>กำลังโหลด…</p>
       )}
     </div>
   )

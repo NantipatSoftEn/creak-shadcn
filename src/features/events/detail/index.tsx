@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, getRouteApi } from '@tanstack/react-router'
-import { ArrowLeft, LayoutGrid, Pencil } from 'lucide-react'
+import { ArrowLeft, ExternalLink, LayoutGrid, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -53,6 +53,13 @@ export function EventDetail() {
       desc={event?.venue ?? undefined}
       actions={
         <>
+          {event && (
+            <Button asChild variant='outline'>
+              <a href={`/book/${event.slug}`} target='_blank' rel='noreferrer'>
+                <ExternalLink /> หน้าจองของลูกค้า
+              </a>
+            </Button>
+          )}
           <Button variant='outline' onClick={() => setEditOpen(true)}>
             <Pencil /> ข้อมูลงาน
           </Button>
