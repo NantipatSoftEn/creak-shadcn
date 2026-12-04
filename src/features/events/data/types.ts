@@ -83,9 +83,22 @@ export type PaymentSlip = {
   transferred_at: string | null
   status: SlipStatus
   reject_reason: string | null
+  /** null with status approved: confirmed automatically by Slip2Go */
+  reviewed_by: string | null
   reviewed_at: string | null
   created_at: string
+  /** Slip2Go check: null = not checked yet */
+  verify_status: SlipVerifyStatus | null
+  verify_message: string | null
+  trans_ref: string | null
+  verified_amount: number | null
+  receiver_name: string | null
+  receiver_account: string | null
+  sender_name: string | null
+  verified_at: string | null
 }
+
+export type SlipVerifyStatus = 'checking' | 'passed' | 'failed' | 'error'
 
 export type Booking = {
   id: string

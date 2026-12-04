@@ -6,6 +6,7 @@ import type {
   McEvent,
   Zone,
 } from '@/features/events/data/types'
+import { devSlipMock } from './dev-slip'
 
 /** Everything a customer needs to see the plan of one event. */
 export function usePublicEvent(slug: string) {
@@ -63,6 +64,50 @@ export type CreatedBooking = {
   booking_no: string
   total_amount: number
   expires_at: string | null
+  verify?: SlipCheck
+  /** the phone used to book, so the customer can send a new slip right away */
+  phone?: string
+}
+
+/** What the verify-slip Edge Function says about a slip. */
+export type SlipCheck = {
+  result: 'passed' | 'failed' | 'error' | 'skipped'
+  confirmed: boolean
+  message: string
+  /** the slip failed and was rejected; a new one can be sent until retry_until */
+  rejected?: boolean
+  retry_until?: string | null
+  /** the 3rd failed slip: the booking was cancelled and its tables freed */
+  cancelled?: boolean
+  attempts_left?: number
+}
+
+/**
+ * Check a slip with Slip2Go (server side). Never throws: when the check cannot run,
+ * the slip simply waits for an admin, as before.
+ */
+export async function checkSlip(
+  target: { slipId: string } | { bookingId: string }
+): Promise<SlipCheck> {
+  const mock = devSlipMock()
+  const body = {
+    ...('slipId' in target
+      ? { slip_id: target.slipId }
+      : { booking_id: target.bookingId }),
+    // dev toggle: the server ignores it unless SLIP2GO_ALLOW_MOCK=true
+    ...(mock && { mock }),
+  }
+  const { data, error } = await supabase.functions.invoke<SlipCheck>(
+    'verify-slip',
+    { body }
+  )
+  if (error || !data?.result)
+    return {
+      result: 'error',
+      confirmed: false,
+      message: 'ตรวจสลิปอัตโนมัติไม่ได้ ผู้จัดจะตรวจให้',
+    }
+  return data
 }
 
 const extOf = (f: File) => f.name.split('.').pop()?.toLowerCase() || 'jpg'
@@ -108,7 +153,9 @@ export function useCreateBooking() {
           p_slip_amount: a.slipAmount,
         })
       ) as CreatedBooking[]
-      return rows[0]
+      const booking = rows[0]
+      const verify = await checkSlip({ bookingId: booking.booking_id })
+      return { ...booking, verify, phone: a.form.phone }
     },
   })
 }
@@ -127,7 +174,7 @@ export function useSubmitSlip() {
         a.bookingNo.trim().toUpperCase(),
         a.file
       )
-      return unwrap(
+      const slipId = unwrap(
         await supabase.rpc('submit_slip', {
           p_booking_no: a.bookingNo.trim().toUpperCase(),
           p_phone: a.phone,
@@ -136,6 +183,7 @@ export function useSubmitSlip() {
           p_transferred_at: a.transferredAt,
         })
       ) as string
+      return checkSlip({ slipId })
     },
   })
 }

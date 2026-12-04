@@ -6,6 +6,7 @@ import {
   CalendarRange,
   ReceiptText,
   Store,
+  ScanLine,
   // used by the hidden template menus below:
   // Construction,
   // Monitor,
@@ -70,6 +71,11 @@ export const sidebarData: SidebarData = {
           title: 'การจองและสลิป',
           url: '/bookings',
           icon: ReceiptText,
+        },
+        {
+          title: 'Monitor Slip2Go',
+          url: '/slip2go',
+          icon: ScanLine,
         },
         {
           title: 'หน้าจองโต๊ะ (ลูกค้า)',

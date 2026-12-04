@@ -1,6 +1,17 @@
 import { useEffect, useState } from 'react'
 import { format } from 'date-fns'
-import { ArrowLeftRight, Check, ExternalLink, ImageOff, X } from 'lucide-react'
+import {
+  ArrowLeftRight,
+  Check,
+  ExternalLink,
+  ImageOff,
+  Loader2,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldQuestion,
+  X,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -14,6 +25,7 @@ import {
 } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { checkSlip } from '@/features/booking/api'
 import { StatusBadge } from '@/features/events/components/status-badge'
 import {
   slipUrl,
@@ -31,6 +43,7 @@ import type {
   PaymentSlip,
 } from '@/features/events/data/types'
 import { canChangeTables } from '../can-change'
+import { approvedBySlip2Go, SLIP2GO_LABEL } from '../slip2go'
 
 const dt = (s: string | null) =>
   s ? format(new Date(s), 'd MMM yyyy HH:mm') : '-'
@@ -67,6 +80,13 @@ export function BookingSheet({
               </SheetTitle>
               <SheetDescription>
                 {b.event?.name} · จองเมื่อ {dt(b.created_at)}
+                {b.status === 'confirmed' &&
+                  approvedBySlip2Go(b.payment_slips[0]) && (
+                    <span className='mt-1 flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400'>
+                      <ShieldCheck className='size-4' />
+                      {SLIP2GO_LABEL} · {dt(b.confirmed_at)}
+                    </span>
+                  )}
               </SheetDescription>
             </SheetHeader>
             <div className='grid gap-5 px-4 pb-6'>
@@ -234,6 +254,16 @@ function SlipCard({
   const [release, setRelease] = useState(false)
   const approve = useApproveSlip()
   const reject = useRejectSlip()
+  const [rechecking, setRechecking] = useState(false)
+  const recheck = async () => {
+    setRechecking(true)
+    const r = await checkSlip({ slipId: slip.id })
+    setRechecking(false)
+    // realtime on payment_slips refreshes the sheet with the new result
+    if (r.confirmed) toast.success('สลิปผ่าน ยืนยันการจองแล้ว')
+    else if (r.result === 'passed') toast.success(r.message)
+    else toast.error(r.message)
+  }
 
   useEffect(() => {
     let alive = true
@@ -254,7 +284,11 @@ function SlipCard({
         <span>ส่งเมื่อ {dt(slip.created_at)}</span>
         <StatusBadge
           status={slip.status}
-          label={slipStatusLabel[slip.status]}
+          label={
+            approvedBySlip2Go(slip)
+              ? SLIP2GO_LABEL
+              : slipStatusLabel[slip.status]
+          }
         />
       </div>
       {url && !failed ? (
@@ -278,6 +312,16 @@ function SlipCard({
           {failed ? 'เปิดรูปสลิปไม่ได้' : 'กำลังโหลดรูป…'}
         </div>
       )}
+      <VerifyBox
+        slip={slip}
+        canRecheck={
+          slip.status === 'pending' &&
+          (slip.verify_status === null || slip.verify_status === 'error') &&
+          bookingOpen
+        }
+        rechecking={rechecking}
+        onRecheck={recheck}
+      />
       <dl className='grid grid-cols-2 gap-1 text-sm'>
         <dt className='text-muted-foreground'>ยอดในสลิป</dt>
         <dd className={mismatch ? 'font-semibold text-destructive' : ''}>
@@ -394,6 +438,88 @@ function LogoPreview({ path }: { path: string }) {
         </a>
       ) : (
         <p className='text-sm text-muted-foreground'>กำลังโหลด…</p>
+      )}
+    </div>
+  )
+}
+
+const verifyLook = {
+  passed: {
+    icon: ShieldCheck,
+    tone: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+    title: 'Slip2Go: สลิปถูกต้อง',
+  },
+  failed: {
+    icon: ShieldAlert,
+    tone: 'border-destructive/40 bg-destructive/10 text-destructive',
+    title: 'Slip2Go: สลิปไม่ผ่าน',
+  },
+  error: {
+    icon: ShieldQuestion,
+    tone: 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    title: 'Slip2Go: ตรวจอัตโนมัติไม่ได้',
+  },
+  checking: {
+    icon: Loader2,
+    tone: 'bg-muted text-muted-foreground',
+    title: 'Slip2Go: กำลังตรวจ…',
+  },
+} as const
+
+/** The automatic Slip2Go result for one slip, and a button to check again. */
+function VerifyBox({
+  slip,
+  canRecheck,
+  rechecking,
+  onRecheck,
+}: {
+  slip: PaymentSlip
+  canRecheck: boolean
+  rechecking: boolean
+  onRecheck: () => void
+}) {
+  const look = slip.verify_status ? verifyLook[slip.verify_status] : null
+  const Icon = look?.icon
+  return (
+    <div
+      className={`grid gap-1 rounded-md border p-2 text-sm ${look?.tone ?? 'bg-muted/50'}`}
+    >
+      <div className='flex items-center justify-between gap-2'>
+        <span className='flex items-center gap-1.5 font-medium'>
+          {Icon && (
+            <Icon
+              className={`size-4 ${slip.verify_status === 'checking' ? 'animate-spin' : ''}`}
+            />
+          )}
+          {look?.title ?? 'ยังไม่ได้ตรวจอัตโนมัติ'}
+        </span>
+        {canRecheck && (
+          <Button
+            size='sm'
+            variant='outline'
+            className='h-7'
+            disabled={rechecking}
+            onClick={onRecheck}
+          >
+            {rechecking ? <Loader2 className='animate-spin' /> : <RefreshCw />}
+            ตรวจอีกครั้ง
+          </Button>
+        )}
+      </div>
+      {slip.verify_message && <p>{slip.verify_message}</p>}
+      {slip.trans_ref && (
+        <dl className='grid grid-cols-[auto_1fr] gap-x-3 text-xs opacity-90'>
+          <dt>ยอดจริง</dt>
+          <dd>{baht(slip.verified_amount)}</dd>
+          <dt>ผู้รับ</dt>
+          <dd>
+            {slip.receiver_name ?? '-'} {slip.receiver_account ?? ''}
+          </dd>
+          <dt>ผู้โอน</dt>
+          <dd>{slip.sender_name ?? '-'}</dd>
+          <dt>เลขอ้างอิง</dt>
+          <dd className='font-mono break-all'>{slip.trans_ref}</dd>
+        </dl>
       )}
     </div>
   )

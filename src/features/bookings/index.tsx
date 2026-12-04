@@ -39,6 +39,7 @@ import type {
 import { canChangeTables } from './can-change'
 import { BookingSheet } from './components/booking-sheet'
 import { ChangeTablesDialog } from './components/change-tables-dialog'
+import { approvedBySlip2Go, SLIP2GO_LABEL } from './slip2go'
 
 const route = getRouteApi('/_authenticated/bookings/')
 
@@ -220,6 +221,11 @@ export function Bookings() {
                       status={b.status}
                       label={bookingStatusLabel[b.status]}
                     />
+                    {b.status === 'confirmed' && approvedBySlip2Go(slip) && (
+                      <div className='mt-1 text-xs text-emerald-700 dark:text-emerald-400'>
+                        {SLIP2GO_LABEL}
+                      </div>
+                    )}
                   </TableCell>
                   <TableCell className='hidden lg:table-cell'>
                     {b.event?.name}

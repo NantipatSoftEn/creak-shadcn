@@ -29,6 +29,7 @@ import { Route as ClerkauthRouteRouteImport } from './routes/clerk/(auth)/route'
 import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedTasksIndexRouteImport } from './routes/_authenticated/tasks/index'
+import { Route as AuthenticatedSlip2goIndexRouteImport } from './routes/_authenticated/slip2go/index'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
 import { Route as AuthenticatedHelpCenterIndexRouteImport } from './routes/_authenticated/help-center/index'
 import { Route as AuthenticatedEventsIndexRouteImport } from './routes/_authenticated/events/index'
@@ -144,6 +145,12 @@ const AuthenticatedTasksIndexRoute = AuthenticatedTasksIndexRouteImport.update({
   path: '/tasks/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSlip2goIndexRoute =
+  AuthenticatedSlip2goIndexRouteImport.update({
+    id: '/slip2go/',
+    path: '/slip2go/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSettingsIndexRoute =
   AuthenticatedSettingsIndexRouteImport.update({
     id: '/',
@@ -267,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/events/': typeof AuthenticatedEventsIndexRoute
   '/help-center/': typeof AuthenticatedHelpCenterIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/slip2go/': typeof AuthenticatedSlip2goIndexRoute
   '/tasks/': typeof AuthenticatedTasksIndexRoute
   '/users/': typeof AuthenticatedUsersIndexRoute
   '/events/$eventId/layout': typeof AuthenticatedEventsEventIdLayoutRoute
@@ -301,6 +309,7 @@ export interface FileRoutesByTo {
   '/events': typeof AuthenticatedEventsIndexRoute
   '/help-center': typeof AuthenticatedHelpCenterIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
+  '/slip2go': typeof AuthenticatedSlip2goIndexRoute
   '/tasks': typeof AuthenticatedTasksIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
   '/events/$eventId/layout': typeof AuthenticatedEventsEventIdLayoutRoute
@@ -340,6 +349,7 @@ export interface FileRoutesById {
   '/_authenticated/events/': typeof AuthenticatedEventsIndexRoute
   '/_authenticated/help-center/': typeof AuthenticatedHelpCenterIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/_authenticated/slip2go/': typeof AuthenticatedSlip2goIndexRoute
   '/_authenticated/tasks/': typeof AuthenticatedTasksIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
   '/_authenticated/events/$eventId/layout': typeof AuthenticatedEventsEventIdLayoutRoute
@@ -377,6 +387,7 @@ export interface FileRouteTypes {
     | '/events/'
     | '/help-center/'
     | '/settings/'
+    | '/slip2go/'
     | '/tasks/'
     | '/users/'
     | '/events/$eventId/layout'
@@ -411,6 +422,7 @@ export interface FileRouteTypes {
     | '/events'
     | '/help-center'
     | '/settings'
+    | '/slip2go'
     | '/tasks'
     | '/users'
     | '/events/$eventId/layout'
@@ -449,6 +461,7 @@ export interface FileRouteTypes {
     | '/_authenticated/events/'
     | '/_authenticated/help-center/'
     | '/_authenticated/settings/'
+    | '/_authenticated/slip2go/'
     | '/_authenticated/tasks/'
     | '/_authenticated/users/'
     | '/_authenticated/events/$eventId/layout'
@@ -614,6 +627,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTasksIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/slip2go/': {
+      id: '/_authenticated/slip2go/'
+      path: '/slip2go'
+      fullPath: '/slip2go/'
+      preLoaderRoute: typeof AuthenticatedSlip2goIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/settings/': {
       id: '/_authenticated/settings/'
       path: '/'
@@ -761,6 +781,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedChatsIndexRoute: typeof AuthenticatedChatsIndexRoute
   AuthenticatedEventsIndexRoute: typeof AuthenticatedEventsIndexRoute
   AuthenticatedHelpCenterIndexRoute: typeof AuthenticatedHelpCenterIndexRoute
+  AuthenticatedSlip2goIndexRoute: typeof AuthenticatedSlip2goIndexRoute
   AuthenticatedTasksIndexRoute: typeof AuthenticatedTasksIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedEventsEventIdLayoutRoute: typeof AuthenticatedEventsEventIdLayoutRoute
@@ -776,6 +797,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedChatsIndexRoute: AuthenticatedChatsIndexRoute,
   AuthenticatedEventsIndexRoute: AuthenticatedEventsIndexRoute,
   AuthenticatedHelpCenterIndexRoute: AuthenticatedHelpCenterIndexRoute,
+  AuthenticatedSlip2goIndexRoute: AuthenticatedSlip2goIndexRoute,
   AuthenticatedTasksIndexRoute: AuthenticatedTasksIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
   AuthenticatedEventsEventIdLayoutRoute: AuthenticatedEventsEventIdLayoutRoute,

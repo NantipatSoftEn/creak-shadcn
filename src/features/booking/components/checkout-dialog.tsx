@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { format } from 'date-fns'
 import {
+  CircleAlert,
   CircleCheck,
   Copy,
   ImagePlus,
@@ -37,6 +39,8 @@ import {
   useCreateBooking,
 } from '../api'
 import { DEV_MODE, devFill } from '../dev-fill'
+import { DevSlipToggle } from '../dev-slip'
+import { SlipForm } from './slip-form'
 
 type Props = {
   open: boolean
@@ -322,6 +326,7 @@ function BookingFormView({
           onChange={setSlip}
           error={err('slip')}
         />
+        <DevSlipToggle />
         <FilePick
           id='f-logo'
           label='โลโก้ร้าน'
@@ -581,12 +586,41 @@ function Done({
   booking: CreatedBooking
   onClose: () => void
 }) {
+  // the latest check: the first slip's, or a resent slip's
+  const [check, setCheck] = useState(booking.verify)
+  const confirmed = check?.confirmed === true
+  const cancelled = check?.cancelled === true
+  const rejected = check?.rejected === true && !cancelled
+  const failed = check?.result === 'failed'
+  const until = check?.retry_until
+    ? format(new Date(check.retry_until), 'HH:mm')
+    : null
   return (
     <div className='grid justify-items-center gap-3 px-6 py-10 text-center'>
-      <CircleCheck className='size-16 text-emerald-500' />
-      <DialogTitle className='text-xl'>ส่งการจองเรียบร้อย</DialogTitle>
+      {failed ? (
+        <CircleAlert className='size-16 text-destructive' />
+      ) : (
+        <CircleCheck className='size-16 text-emerald-500' />
+      )}
+      <DialogTitle className='text-xl'>
+        {confirmed
+          ? 'ยืนยันการจองแล้ว'
+          : cancelled
+            ? 'การจองถูกยกเลิก'
+            : rejected
+            ? 'สลิปไม่ผ่านการตรวจ'
+            : 'ส่งการจองเรียบร้อย'}
+      </DialogTitle>
       <DialogDescription>
-        ผู้จัดจะตรวจสลิปและยืนยันการจองให้ ระหว่างนี้โต๊ะถูกล็อกไว้ให้คุณแล้ว
+        {confirmed
+          ? 'ระบบตรวจสลิปผ่านแล้ว โต๊ะเป็นของคุณ'
+          : cancelled
+            ? `${check!.message} ส่งสลิปไม่ผ่านครบ 3 ครั้ง ระบบจึงยกเลิกการจองและปล่อยโต๊ะแล้ว ถ้ายังต้องการโต๊ะ กรุณาจองใหม่`
+            : rejected
+            ? `ส่งสลิปใหม่ได้เลย โต๊ะยังล็อกไว้ให้${until ? `ถึง ${until} น.` : 'ชั่วคราว'} ถ้าเลยเวลานี้โต๊ะจะหลุด`
+            : failed
+              ? `สลิปยังไม่ผ่าน: ${check!.message} ผู้จัดจะตรวจอีกครั้ง ระหว่างนี้โต๊ะยังล็อกไว้ให้คุณ`
+              : 'ผู้จัดจะตรวจสลิปและยืนยันการจองให้ ระหว่างนี้โต๊ะถูกล็อกไว้ให้คุณแล้ว'}
       </DialogDescription>
       <div className='rounded-xl border bg-muted/40 px-6 py-3'>
         <div className='text-xs text-muted-foreground'>เลขจองของคุณ</div>
@@ -595,11 +629,33 @@ function Done({
           ยอด {baht(booking.total_amount)} บาท
         </div>
       </div>
-      <p className='text-xs text-muted-foreground'>
-        เก็บเลขจองไว้ ถ้าสลิปไม่ผ่านจะใช้เลขนี้ส่งสลิปใหม่
-      </p>
-      <Button className='mt-2 rounded-full px-8' onClick={onClose}>
-        เสร็จสิ้น
+      {rejected && (
+        <div className='w-full text-start'>
+          <SlipForm
+            key={check?.retry_until ?? 'first'}
+            bookingNo={booking.booking_no}
+            phone={booking.phone}
+            amount={booking.total_amount}
+            initialFailure={
+              check?.attempts_left != null
+                ? `${check.message} (ส่งได้อีก ${check.attempts_left} ครั้ง)`
+                : check!.message
+            }
+            onDone={setCheck}
+          />
+        </div>
+      )}
+      {!confirmed && !rejected && !cancelled && (
+        <p className='text-xs text-muted-foreground'>
+          เก็บเลขจองไว้ ถ้าสลิปไม่ผ่านจะใช้เลขนี้ส่งสลิปใหม่
+        </p>
+      )}
+      <Button
+        variant={rejected ? 'ghost' : 'default'}
+        className='mt-2 rounded-full px-8'
+        onClick={onClose}
+      >
+        {rejected ? 'ปิด แล้วส่งสลิปทีหลัง' : 'เสร็จสิ้น'}
       </Button>
     </div>
   )
