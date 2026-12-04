@@ -13,6 +13,9 @@ export const isAdminQuery = (userId: string) =>
     queryKey: ['is-admin', userId],
     queryFn: async () => unwrap(await supabase.rpc('is_admin')) as boolean,
     staleTime: 60_000,
+    // a failed check (e.g. token being refreshed) must not stick: try again
+    retry: 2,
+    retryOnMount: true,
   })
 
 /** Only allow redirects back into the back office, never to another origin. */
