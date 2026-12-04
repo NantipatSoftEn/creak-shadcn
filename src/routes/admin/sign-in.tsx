@@ -15,7 +15,8 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute('/admin/sign-in')({
   validateSearch: searchSchema,
-  // Already signed in: admins go straight in, anyone else is signed out with a message.
+  // Already signed in: admins go straight in, anyone else sees a message and can pick another
+  // Google account (their customer session on the booking page is kept).
   beforeLoad: async ({ search, context }) => {
     const { data } = await supabase.auth.getSession()
     if (!data.session) return
@@ -28,8 +29,6 @@ export const Route = createFileRoute('/admin/sign-in')({
       return // could not check right now: just show the sign-in page
     }
     if (isAdmin) throw redirect({ href: safeAdminPath(search.redirect) })
-    await supabase.auth.signOut()
-    context.queryClient.clear()
     if (search.error !== NOT_ADMIN_ERROR)
       throw redirect({
         to: '/admin/sign-in',

@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { profileOf, useSession } from '@/features/auth/admin-auth'
 import type { BoothTable, McEvent, Zone } from '@/features/events/data/types'
 import {
   type BookingForm,
@@ -81,6 +82,33 @@ const emptyForm = (event: McEvent): BookingForm => ({
   note: '',
 })
 
+/** Contact details a signed-in customer used last time, kept on this device. */
+type SavedContact = Pick<
+  BookingForm,
+  'shop_name' | 'customer_name' | 'phone' | 'email' | 'line_id'
+>
+const contactKey = (userId: string) => `mayucard.contact.${userId}`
+
+function loadContact(userId: string): Partial<SavedContact> {
+  try {
+    return JSON.parse(localStorage.getItem(contactKey(userId)) ?? '{}')
+  } catch {
+    return {}
+  }
+}
+
+function saveContact(userId: string, f: BookingForm) {
+  const { shop_name, customer_name, phone, email, line_id } = f
+  try {
+    localStorage.setItem(
+      contactKey(userId),
+      JSON.stringify({ shop_name, customer_name, phone, email, line_id })
+    )
+  } catch {
+    // storage full or blocked: nothing to remember, booking still works
+  }
+}
+
 export function CheckoutDialog(props: Props) {
   const [done, setDone] = useState<CreatedBooking | null>(null)
   return (
@@ -128,6 +156,23 @@ function BookingFormView({
   const [logo, setLogo] = useState<File | null>(null)
   const [tried, setTried] = useState(false)
   const create = useCreateBooking()
+  const { user } = useSession()
+  // Signed in with Google: fill empty fields from last booking, then from the Google profile.
+  // Done once per account while rendering (not in an effect), so later edits are kept.
+  const [filledFor, setFilledFor] = useState<string | null>(null)
+  if (user && filledFor !== user.id) {
+    setFilledFor(user.id)
+    const saved = loadContact(user.id)
+    const google = profileOf(user)
+    setF((p) => ({
+      ...p,
+      shop_name: p.shop_name || saved.shop_name || '',
+      customer_name: p.customer_name || saved.customer_name || google.name,
+      phone: p.phone || saved.phone || '',
+      email: p.email || saved.email || google.email,
+      line_id: p.line_id || saved.line_id || '',
+    }))
+  }
   const [filling, setFilling] = useState(false)
   const autoFill = async () => {
     setFilling(true)
@@ -176,7 +221,10 @@ function BookingFormView({
         logo,
       },
       {
-        onSuccess: onDone,
+        onSuccess: (b) => {
+          if (user) saveContact(user.id, { ...f, phone, email: f.email.trim() })
+          onDone(b)
+        },
         onError: (e) => toast.error(friendlyError(e.message)),
       }
     )

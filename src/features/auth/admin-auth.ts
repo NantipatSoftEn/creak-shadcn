@@ -38,6 +38,24 @@ export function signInWithGoogle(redirect?: string) {
     provider: 'google',
     options: {
       redirectTo: `${window.location.origin}${safeAdminPath(redirect)}`,
+      // let someone signed in as a customer pick their admin account instead
+      queryParams: { prompt: 'select_account' },
+    },
+  })
+}
+
+/**
+ * Customer sign-in on the booking pages: back to the page they were on.
+ * The session is kept in localStorage (persistSession), so it survives refreshes and new visits.
+ */
+export function signInCustomerWithGoogle() {
+  const { origin, pathname, search } = window.location
+  const back = pathname.startsWith('/admin') ? '/' : pathname + search
+  return supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: `${origin}${back}`,
+      queryParams: { prompt: 'select_account' },
     },
   })
 }

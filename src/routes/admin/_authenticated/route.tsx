@@ -16,8 +16,7 @@ export const Route = createFileRoute('/admin/_authenticated')({
       isAdminQuery(data.session.user.id)
     )
     if (!isAdmin) {
-      await supabase.auth.signOut()
-      context.queryClient.clear()
+      // keep the session: a customer signed in on the booking page stays signed in there
       throw redirect({
         to: '/admin/sign-in',
         search: { error: NOT_ADMIN_ERROR },

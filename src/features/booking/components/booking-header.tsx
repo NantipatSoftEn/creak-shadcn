@@ -1,7 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { LayoutDashboard } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { AppVersion } from '@/components/app-version'
 import { ThemeSwitch } from '@/components/theme-switch'
+import { CustomerAccount } from './customer-account'
 
 /** Header of the public booking pages, with a link to the back office for everyone. */
 export function BookingHeader() {
@@ -19,7 +21,11 @@ export function BookingHeader() {
             </Link>
           </Button>
         </div>
-        <ThemeSwitch />
+        <div className='flex items-center gap-2'>
+          <AppVersion className='max-sm:hidden' />
+          <ThemeSwitch />
+          <CustomerAccount />
+        </div>
       </div>
     </header>
   )

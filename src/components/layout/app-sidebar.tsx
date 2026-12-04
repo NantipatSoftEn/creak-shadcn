@@ -7,6 +7,7 @@ import {
   SidebarHeader,
   SidebarRail,
 } from '@/components/ui/sidebar'
+import { AppVersion } from '@/components/app-version'
 // import { AppTitle } from './app-title'
 import { sidebarData } from './data/sidebar-data'
 import { NavGroup } from './nav-group'
@@ -31,6 +32,7 @@ export function AppSidebar() {
         ))}
       </SidebarContent>
       <SidebarFooter>
+        <AppVersion className='px-2 group-data-[collapsible=icon]:hidden' />
         <NavUser
           user={{
             name: user?.name || sidebarData.user.name,
