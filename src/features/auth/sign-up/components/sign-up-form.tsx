@@ -5,7 +5,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { IconFacebook, IconGithub } from '@/assets/brand-icons'
-import { sleep, cn } from '@/lib/utils'
+import { supabase } from '@/lib/supabase'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   Form,
@@ -50,17 +51,22 @@ export function SignUpForm({
     },
   })
 
-  function onSubmit(data: z.infer<typeof formSchema>) {
+  async function onSubmit(data: z.infer<typeof formSchema>) {
     setIsLoading(true)
-
-    toast.promise(sleep(2000), {
-      loading: 'Creating account...',
-      success: () => {
-        setIsLoading(false)
-        return `Account created for ${data.email}.`
-      },
-      error: 'Error',
+    const { data: res, error } = await supabase.auth.signUp({
+      email: data.email,
+      password: data.password,
     })
+    setIsLoading(false)
+    if (error) {
+      toast.error(error.message)
+      return
+    }
+    toast.success(
+      res.session
+        ? `สร้างบัญชี ${data.email} แล้ว ให้แอดมินเพิ่มสิทธิ์ก่อนใช้งาน`
+        : `สร้างบัญชีแล้ว เช็กอีเมล ${data.email} เพื่อยืนยัน`
+    )
   }
 
   return (

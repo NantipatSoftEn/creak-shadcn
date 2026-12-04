@@ -10,13 +10,15 @@ const FORM_MESSAGES = {
   passwordMismatch: "Passwords don't match.",
 } as const
 
-const toastPromise = vi.hoisted(() =>
-  vi.fn((p: Promise<unknown>, opts: { success?: () => unknown }) => {
-    p.then(() => opts.success?.())
-  })
-)
+const toastSuccess = vi.hoisted(() => vi.fn())
+const toastError = vi.hoisted(() => vi.fn())
+vi.mock('sonner', () => ({
+  toast: { success: toastSuccess, error: toastError },
+}))
 
-vi.mock('sonner', () => ({ toast: { promise: toastPromise } }))
+let finishSignUp: () => void = () => {}
+const signUp = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/supabase', () => ({ supabase: { auth: { signUp } } }))
 
 describe('SignUpForm', () => {
   let screen: RenderResult
@@ -36,7 +38,7 @@ describe('SignUpForm', () => {
   })
 
   afterEach(() => {
-    vi.useRealTimers()
+    finishSignUp()
   })
 
   it('renders fields and submit button', async () => {
@@ -71,8 +73,14 @@ describe('SignUpForm', () => {
       .toBeInTheDocument()
   })
 
-  it('disables submit while submitting and re-enables after timeout', async () => {
-    vi.useFakeTimers()
+  it('disables submit while signing up and re-enables when done', async () => {
+    signUp.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishSignUp = () =>
+            resolve({ data: { session: null, user: null }, error: null })
+        })
+    )
 
     await userEvent.fill(emailInput, 'a@b.com')
     await userEvent.fill(passwordInput, '1234567')
@@ -81,8 +89,12 @@ describe('SignUpForm', () => {
     await userEvent.click(submitButton)
     await expect.element(submitButton).toBeDisabled()
 
-    await vi.advanceTimersByTimeAsync(2000)
+    finishSignUp()
     await expect.element(submitButton).toBeEnabled()
-    expect(toastPromise).toHaveBeenCalledOnce()
+    expect(signUp).toHaveBeenCalledWith({
+      email: 'a@b.com',
+      password: '1234567',
+    })
+    expect(toastSuccess).toHaveBeenCalledOnce()
   })
 })

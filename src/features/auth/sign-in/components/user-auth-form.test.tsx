@@ -44,9 +44,18 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   }
 })
 
-vi.mock('@/lib/utils', async (orig) => ({
-  ...(await orig()),
-  sleep: vi.fn(() => Promise.resolve()),
+const signInWithPassword = vi.hoisted(() =>
+  vi.fn(async ({ email }: { email: string }) => ({
+    data: {
+      user: { id: 'user-1', email },
+      session: { access_token: 'supabase-token', expires_at: 2_000_000_000 },
+    },
+    error: null,
+  }))
+)
+
+vi.mock('@/lib/supabase', () => ({
+  supabase: { auth: { signInWithPassword } },
 }))
 
 describe('UserAuthForm', () => {
@@ -100,7 +109,11 @@ describe('UserAuthForm', () => {
         })
       )
       expect(setAccessTokenMock).toHaveBeenCalledOnce()
-      expect(setAccessTokenMock).toHaveBeenCalledWith('mock-access-token')
+      expect(setAccessTokenMock).toHaveBeenCalledWith('supabase-token')
+      expect(signInWithPassword).toHaveBeenCalledWith({
+        email: 'a@b.com',
+        password: '1234567',
+      })
 
       await vi.waitFor(() =>
         expect(navigate).toHaveBeenCalledWith({ to: '/', replace: true })

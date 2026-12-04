@@ -15,8 +15,14 @@ beforeEach(() => {
 })
 
 describe('handleServerError', () => {
-  it('shows a generic message when the error is not recognised', () => {
+  it('shows the message of a plain Error (e.g. from Supabase)', () => {
     handleServerError(new Error('network'))
+
+    expect(toastError).toHaveBeenCalledWith('network')
+  })
+
+  it('shows a generic message when the error is not recognised', () => {
+    handleServerError('boom')
 
     expect(toastError).toHaveBeenCalledWith('Something went wrong!')
   })

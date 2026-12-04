@@ -1,0 +1,209 @@
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
+import { useSaveEvent } from '../data/api'
+import { eventStatusLabel, slugify } from '../data/constants'
+import type { EventStatus, McEvent } from '../data/types'
+
+type Props = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  event?: McEvent | null
+  onSaved?: (ev: McEvent) => void
+}
+
+const toLocal = (iso: string | null | undefined) =>
+  iso ? new Date(iso).toISOString().slice(0, 16) : ''
+const fromLocal = (v: string) => (v ? new Date(v).toISOString() : null)
+
+export function EventFormDialog({ open, onOpenChange, event, onSaved }: Props) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className='sm:max-w-lg'>
+        {open && (
+          <EventForm
+            event={event}
+            onDone={(ev) => {
+              onOpenChange(false)
+              onSaved?.(ev)
+            }}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function EventForm({
+  event,
+  onDone,
+}: {
+  event?: McEvent | null
+  onDone: (ev: McEvent) => void
+}) {
+  const save = useSaveEvent()
+  const [f, setF] = useState({
+    name: event?.name ?? '',
+    slug: event?.slug ?? '',
+    venue: event?.venue ?? '',
+    starts_at: toLocal(event?.starts_at),
+    ends_at: toLocal(event?.ends_at),
+    status: (event?.status ?? 'draft') as EventStatus,
+    hold_minutes: event?.hold_minutes ?? 15,
+    bank_info: event?.bank_info ?? '',
+  })
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) =>
+    setF((p) => ({ ...p, [k]: v }))
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!f.name.trim()) return toast.error('ใส่ชื่องานก่อน')
+    save.mutate(
+      {
+        id: event?.id,
+        name: f.name.trim(),
+        slug: f.slug.trim() || slugify(f.name),
+        venue: f.venue || null,
+        starts_at: fromLocal(f.starts_at),
+        ends_at: fromLocal(f.ends_at),
+        status: f.status,
+        hold_minutes: Number(f.hold_minutes) || 15,
+        bank_info: f.bank_info || null,
+      },
+      {
+        onSuccess: (ev) => {
+          toast.success(event ? 'บันทึกงานแล้ว' : 'สร้างงานแล้ว')
+          onDone(ev)
+        },
+      }
+    )
+  }
+
+  return (
+    <form onSubmit={submit} className='grid gap-4'>
+      <DialogHeader>
+        <DialogTitle>{event ? 'แก้ไขงาน' : 'สร้างงานใหม่'}</DialogTitle>
+        <DialogDescription>
+          งานแต่ละครั้งมีผังโต๊ะ โซน และการจองของตัวเอง
+        </DialogDescription>
+      </DialogHeader>
+      <div className='grid gap-2'>
+        <Label htmlFor='ev-name'>ชื่องาน</Label>
+        <Input
+          id='ev-name'
+          value={f.name}
+          placeholder='MAYUCARD7'
+          onChange={(e) => {
+            const name = e.target.value
+            setF((p) => ({
+              ...p,
+              name,
+              slug:
+                !event && (p.slug === '' || p.slug === slugify(p.name))
+                  ? slugify(name)
+                  : p.slug,
+            }))
+          }}
+        />
+      </div>
+      <div className='grid grid-cols-2 gap-3'>
+        <div className='grid gap-2'>
+          <Label htmlFor='ev-slug'>Slug (ใช้ในลิงก์)</Label>
+          <Input
+            id='ev-slug'
+            value={f.slug}
+            onChange={(e) => set('slug', e.target.value)}
+          />
+        </div>
+        <div className='grid gap-2'>
+          <Label>สถานะ</Label>
+          <Select
+            value={f.status}
+            onValueChange={(v) => set('status', v as EventStatus)}
+          >
+            <SelectTrigger className='w-full'>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(eventStatusLabel).map(([k, v]) => (
+                <SelectItem key={k} value={k}>
+                  {v}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <div className='grid gap-2'>
+        <Label htmlFor='ev-venue'>สถานที่</Label>
+        <Input
+          id='ev-venue'
+          value={f.venue}
+          onChange={(e) => set('venue', e.target.value)}
+        />
+      </div>
+      <div className='grid grid-cols-2 gap-3'>
+        <div className='grid gap-2'>
+          <Label htmlFor='ev-start'>เริ่ม</Label>
+          <Input
+            id='ev-start'
+            type='datetime-local'
+            value={f.starts_at}
+            onChange={(e) => set('starts_at', e.target.value)}
+          />
+        </div>
+        <div className='grid gap-2'>
+          <Label htmlFor='ev-end'>จบ</Label>
+          <Input
+            id='ev-end'
+            type='datetime-local'
+            value={f.ends_at}
+            onChange={(e) => set('ends_at', e.target.value)}
+          />
+        </div>
+      </div>
+      <div className='grid gap-2'>
+        <Label htmlFor='ev-hold'>เวลาล็อกโต๊ะรอชำระ (นาที)</Label>
+        <Input
+          id='ev-hold'
+          type='number'
+          min={1}
+          value={f.hold_minutes}
+          onChange={(e) => set('hold_minutes', Number(e.target.value))}
+        />
+      </div>
+      <div className='grid gap-2'>
+        <Label htmlFor='ev-bank'>บัญชีรับโอน / PromptPay</Label>
+        <Textarea
+          id='ev-bank'
+          rows={2}
+          value={f.bank_info}
+          onChange={(e) => set('bank_info', e.target.value)}
+        />
+      </div>
+      <DialogFooter>
+        <Button type='submit' disabled={save.isPending}>
+          {save.isPending ? 'กำลังบันทึก…' : 'บันทึก'}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}

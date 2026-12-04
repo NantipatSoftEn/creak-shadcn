@@ -21,21 +21,23 @@ import {
   AudioWaveform,
   Command,
   GalleryVerticalEnd,
+  CalendarRange,
+  ReceiptText,
 } from 'lucide-react'
 import { ClerkLogo } from '@/assets/clerk-logo'
 import { type SidebarData } from '../types'
 
 export const sidebarData: SidebarData = {
   user: {
-    name: 'satnaing',
-    email: 'satnaingdev@gmail.com',
-    avatar: '/avatars/shadcn.jpg',
+    name: 'Admin',
+    email: '',
+    avatar: '',
   },
   teams: [
     {
-      name: 'Shadcn Admin',
+      name: 'MAYUCARD',
       logo: Command,
-      plan: 'Vite + ShadcnUI',
+      plan: 'ระบบจองโต๊ะ',
     },
     {
       name: 'Acme Inc',
@@ -50,13 +52,28 @@ export const sidebarData: SidebarData = {
   ],
   navGroups: [
     {
-      title: 'General',
+      title: 'MAYUCARD',
       items: [
         {
-          title: 'Dashboard',
+          title: 'ภาพรวม',
           url: '/',
           icon: LayoutDashboard,
         },
+        {
+          title: 'งานและผังโต๊ะ',
+          url: '/events',
+          icon: CalendarRange,
+        },
+        {
+          title: 'การจองและสลิป',
+          url: '/bookings',
+          icon: ReceiptText,
+        },
+      ],
+    },
+    {
+      title: 'Template',
+      items: [
         {
           title: 'Tasks',
           url: '/tasks',

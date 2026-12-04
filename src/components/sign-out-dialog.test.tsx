@@ -14,6 +14,15 @@ vi.mock('@/stores/auth-store', () => ({
   }),
 }))
 
+const signOut = vi.hoisted(() => vi.fn(async () => ({ error: null })))
+vi.mock('@/lib/supabase', () => ({ supabase: { auth: { signOut } } }))
+
+const clear = vi.fn()
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({ clear }),
+}))
+
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
   return {
@@ -28,14 +37,16 @@ describe('SignOutDialog', () => {
     vi.clearAllMocks()
   })
 
-  it('calls auth.reset and navigates to sign-in with current location as redirect', async () => {
+  it('signs out of Supabase, resets auth and navigates to sign-in with current location as redirect', async () => {
     const { getByRole } = await render(
       <SignOutDialog open onOpenChange={vi.fn()} />
     )
 
     await userEvent.click(getByRole('button', { name: /^Sign out$/i }))
 
-    expect(reset).toHaveBeenCalledOnce()
+    await vi.waitFor(() => expect(reset).toHaveBeenCalledOnce())
+    expect(signOut).toHaveBeenCalledOnce()
+    expect(clear).toHaveBeenCalledOnce()
     expect(navigate).toHaveBeenCalledWith({
       to: '/sign-in',
       search: { redirect: MOCK_HREF },
@@ -51,6 +62,7 @@ describe('SignOutDialog', () => {
     await userEvent.click(getByRole('button', { name: /^Cancel$/i }))
 
     expect(reset).not.toHaveBeenCalled()
+    expect(signOut).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
   })
 })
