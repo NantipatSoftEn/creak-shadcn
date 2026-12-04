@@ -18,6 +18,10 @@ export type McEvent = {
   bank_account_name: string | null
   power_fee: number
   product_categories: string[]
+  /** reply-to for confirmation emails */
+  contact_email: string | null
+  /** LINE OA id or phone shown in confirmation emails */
+  contact_line: string | null
   note: string | null
   created_at: string
 }
@@ -119,6 +123,11 @@ export type Booking = {
   logo_path: string | null
   admin_note: string | null
   confirmed_at: string | null
+  /** confirmation email: null = not sent yet */
+  confirmation_email_status: 'sent' | 'failed' | null
+  confirmation_email_error: string | null
+  confirmation_email_sent_at: string | null
+  confirmation_email_id: string | null
   created_at: string
 }
 

@@ -6,6 +6,7 @@ import {
   ExternalLink,
   ImageOff,
   Loader2,
+  Mail,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
@@ -26,6 +27,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { checkSlip } from '@/features/booking/api'
+import { useResendConfirmation } from '@/features/email-test/api'
 import { StatusBadge } from '@/features/events/components/status-badge'
 import {
   slipUrl,
@@ -166,6 +168,8 @@ export function BookingSheet({
                   <span className='tabular-nums'>{baht(b.total_amount)}</span>
                 </div>
               </div>
+
+              <EmailStatusBox booking={b} />
 
               {b.logo_path && <LogoPreview path={b.logo_path} />}
 
@@ -520,6 +524,62 @@ function VerifyBox({
           <dt>เลขอ้างอิง</dt>
           <dd className='font-mono break-all'>{slip.trans_ref}</dd>
         </dl>
+      )}
+    </div>
+  )
+}
+
+/** Confirmation email state, and a button to send it again once confirmed. */
+function EmailStatusBox({ booking: b }: { booking: BookingWithDetails }) {
+  const resend = useResendConfirmation()
+  const st = b.confirmation_email_status
+  return (
+    <div
+      className={`grid gap-2 rounded-md border p-3 text-sm ${
+        st === 'failed' ? 'border-destructive/40 bg-destructive/10' : ''
+      }`}
+    >
+      <div className='flex items-center justify-between gap-2'>
+        <span className='flex items-center gap-1.5'>
+          <Mail className='size-4' />
+          <span className='text-muted-foreground'>อีเมลยืนยัน:</span>
+          {st === 'sent' ? (
+            <span className='font-medium text-emerald-700 dark:text-emerald-400'>
+              ส่งแล้ว {dt(b.confirmation_email_sent_at)}
+            </span>
+          ) : st === 'failed' ? (
+            <span className='font-medium text-destructive'>ส่งไม่สำเร็จ</span>
+          ) : (
+            <span>ยังไม่ส่ง</span>
+          )}
+        </span>
+        {b.status === 'confirmed' && (
+          <Button
+            size='sm'
+            variant='outline'
+            className='h-7'
+            disabled={resend.isPending}
+            onClick={() =>
+              resend.mutate(b.id, {
+                onSuccess: (r) =>
+                  r.ok
+                    ? toast.success(`ส่งอีเมลไปที่ ${r.to} แล้ว`)
+                    : toast.error(r.error ?? 'ส่งอีเมลไม่สำเร็จ'),
+                onError: (e) => toast.error(e.message),
+              })
+            }
+          >
+            {resend.isPending ? (
+              <Loader2 className='animate-spin' />
+            ) : (
+              <RefreshCw />
+            )}
+            ส่งอีเมลอีกครั้ง
+          </Button>
+        )}
+      </div>
+      {st === 'failed' && b.confirmation_email_error && (
+        <p className='text-destructive'>{b.confirmation_email_error}</p>
       )}
     </div>
   )

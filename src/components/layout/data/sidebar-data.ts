@@ -8,6 +8,7 @@ import {
   Store,
   ScanLine,
   ShieldCheck,
+  MailCheck,
 } from 'lucide-react'
 import { type SidebarData } from '../types'
 
@@ -57,6 +58,11 @@ export const sidebarData: SidebarData = {
           title: 'Monitor Slip2Go',
           url: '/admin/slip2go',
           icon: ScanLine,
+        },
+        {
+          title: 'ทดสอบอีเมล',
+          url: '/admin/email',
+          icon: MailCheck,
         },
         {
           title: 'ผู้ดูแลระบบ',

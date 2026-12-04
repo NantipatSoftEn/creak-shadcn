@@ -73,6 +73,8 @@ function EventForm({
     bank_account_no: event?.bank_account_no ?? '',
     bank_account_name: event?.bank_account_name ?? '',
     power_fee: event?.power_fee ?? 500,
+    contact_email: event?.contact_email ?? '',
+    contact_line: event?.contact_line ?? '',
     categories: (
       event?.product_categories ?? [
         'การ์ด / ของสะสม',
@@ -89,6 +91,9 @@ function EventForm({
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!f.name.trim()) return toast.error('ใส่ชื่องานก่อน')
+    const contactEmail = f.contact_email.trim()
+    if (contactEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contactEmail))
+      return toast.error('อีเมลสำหรับตอบกลับไม่ถูกต้อง')
     save.mutate(
       {
         id: event?.id,
@@ -104,6 +109,8 @@ function EventForm({
         bank_account_no: f.bank_account_no || null,
         bank_account_name: f.bank_account_name || null,
         power_fee: Number(f.power_fee) || 0,
+        contact_email: contactEmail || null,
+        contact_line: f.contact_line.trim() || null,
         product_categories: f.categories
           .split('\n')
           .map((c) => c.trim())
@@ -250,6 +257,37 @@ function EventForm({
           />
         </div>
       </div>
+      <div className='grid gap-3 rounded-lg border p-3'>
+        <div>
+          <p className='text-sm font-medium'>
+            ติดต่อผู้จัด (ในอีเมลยืนยันการจอง)
+          </p>
+          <p className='text-xs text-muted-foreground'>
+            ไม่บังคับ · เว้นว่างไว้ อีเมลจะไม่แสดงส่วนติดต่อ
+          </p>
+        </div>
+        <div className='grid grid-cols-2 gap-3'>
+          <div className='grid gap-2'>
+            <Label htmlFor='ev-contact-email'>อีเมลสำหรับตอบกลับ</Label>
+            <Input
+              id='ev-contact-email'
+              type='email'
+              placeholder='contact@example.com'
+              value={f.contact_email}
+              onChange={(e) => set('contact_email', e.target.value)}
+            />
+          </div>
+          <div className='grid gap-2'>
+            <Label htmlFor='ev-contact-line'>Line OA / เบอร์ติดต่อ</Label>
+            <Input
+              id='ev-contact-line'
+              placeholder='@mayucard หรือ 081-234-5678'
+              value={f.contact_line}
+              onChange={(e) => set('contact_line', e.target.value)}
+            />
+          </div>
+        </div>
+      </div>
       <div className='grid grid-cols-[8rem_1fr] gap-3'>
         <div className='grid content-start gap-2'>
           <Label htmlFor='ev-power'>ค่าไฟต่อร้าน (บาท)</Label>
@@ -260,7 +298,9 @@ function EventForm({
             value={f.power_fee}
             onChange={(e) => set('power_fee', Number(e.target.value))}
           />
-          <p className='text-xs text-muted-foreground'>คิดครั้งเดียวต่อการจอง ไม่ว่าจองกี่โต๊ะ · 0 = ไม่มีตัวเลือกไฟ</p>
+          <p className='text-xs text-muted-foreground'>
+            คิดครั้งเดียวต่อการจอง ไม่ว่าจองกี่โต๊ะ · 0 = ไม่มีตัวเลือกไฟ
+          </p>
         </div>
         <div className='grid gap-2'>
           <Label htmlFor='ev-cats'>ประเภทสินค้า (บรรทัดละ 1 ประเภท)</Label>
