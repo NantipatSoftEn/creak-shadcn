@@ -54,7 +54,7 @@ import {
   useLayoutDraft,
 } from './use-layout-draft'
 
-const route = getRouteApi('/_authenticated/events/$eventId/layout')
+const route = getRouteApi('/admin/_authenticated/events/$eventId/layout')
 
 type DragState =
   | {
@@ -568,7 +568,11 @@ export function LayoutEditor() {
       title={
         <span className='flex items-center gap-3'>
           <Button asChild variant='ghost' size='icon' className='-ms-2'>
-            <Link to='/events/$eventId' params={{ eventId }} aria-label='กลับ'>
+            <Link
+              to='/admin/events/$eventId'
+              params={{ eventId }}
+              aria-label='กลับ'
+            >
               <ArrowLeft />
             </Link>
           </Button>
@@ -710,7 +714,7 @@ export function LayoutEditor() {
             <p className='text-sm text-muted-foreground'>
               ยังไม่มีโซน{' '}
               <Link
-                to='/events/$eventId'
+                to='/admin/events/$eventId'
                 params={{ eventId }}
                 search={{ tab: 'zones' }}
                 className='underline'

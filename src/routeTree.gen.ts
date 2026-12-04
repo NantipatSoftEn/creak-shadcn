@@ -9,51 +9,34 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ClerkRouteRouteImport } from './routes/clerk/route'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as BookIndexRouteImport } from './routes/book/index'
-import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as BookSlugRouteImport } from './routes/book/$slug'
+import { Route as AdminSignInRouteImport } from './routes/admin/sign-in'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors404RouteImport } from './routes/(errors)/404'
 import { Route as errors403RouteImport } from './routes/(errors)/403'
 import { Route as errors401RouteImport } from './routes/(errors)/401'
-import { Route as authSignUpRouteImport } from './routes/(auth)/sign-up'
-import { Route as authSignIn2RouteImport } from './routes/(auth)/sign-in-2'
-import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
-import { Route as authOtpRouteImport } from './routes/(auth)/otp'
-import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
-import { Route as ClerkAuthenticatedRouteRouteImport } from './routes/clerk/_authenticated/route'
-import { Route as ClerkauthRouteRouteImport } from './routes/clerk/(auth)/route'
-import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
-import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
-import { Route as AuthenticatedTasksIndexRouteImport } from './routes/_authenticated/tasks/index'
-import { Route as AuthenticatedSlip2goIndexRouteImport } from './routes/_authenticated/slip2go/index'
-import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
-import { Route as AuthenticatedHelpCenterIndexRouteImport } from './routes/_authenticated/help-center/index'
-import { Route as AuthenticatedEventsIndexRouteImport } from './routes/_authenticated/events/index'
-import { Route as AuthenticatedChatsIndexRouteImport } from './routes/_authenticated/chats/index'
-import { Route as AuthenticatedBookingsIndexRouteImport } from './routes/_authenticated/bookings/index'
-import { Route as AuthenticatedAppsIndexRouteImport } from './routes/_authenticated/apps/index'
-import { Route as ClerkAuthenticatedUserManagementRouteImport } from './routes/clerk/_authenticated/user-management'
-import { Route as ClerkauthSignUpRouteImport } from './routes/clerk/(auth)/sign-up'
-import { Route as ClerkauthSignInRouteImport } from './routes/clerk/(auth)/sign-in'
-import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
-import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
-import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
-import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
-import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
-import { Route as AuthenticatedEventsEventIdIndexRouteImport } from './routes/_authenticated/events/$eventId/index'
-import { Route as AuthenticatedEventsEventIdLayoutRouteImport } from './routes/_authenticated/events/$eventId/layout'
+import { Route as AdminAuthenticatedRouteRouteImport } from './routes/admin/_authenticated/route'
+import { Route as AdminAuthenticatedIndexRouteImport } from './routes/admin/_authenticated/index'
+import { Route as AdminAuthenticatedSettingsRouteRouteImport } from './routes/admin/_authenticated/settings/route'
+import { Route as AdminAuthenticatedSlip2goIndexRouteImport } from './routes/admin/_authenticated/slip2go/index'
+import { Route as AdminAuthenticatedSettingsIndexRouteImport } from './routes/admin/_authenticated/settings/index'
+import { Route as AdminAuthenticatedEventsIndexRouteImport } from './routes/admin/_authenticated/events/index'
+import { Route as AdminAuthenticatedBookingsIndexRouteImport } from './routes/admin/_authenticated/bookings/index'
+import { Route as AdminAuthenticatedAdminsIndexRouteImport } from './routes/admin/_authenticated/admins/index'
+import { Route as AdminAuthenticatedSettingsNotificationsRouteImport } from './routes/admin/_authenticated/settings/notifications'
+import { Route as AdminAuthenticatedSettingsDisplayRouteImport } from './routes/admin/_authenticated/settings/display'
+import { Route as AdminAuthenticatedSettingsAppearanceRouteImport } from './routes/admin/_authenticated/settings/appearance'
+import { Route as AdminAuthenticatedSettingsAccountRouteImport } from './routes/admin/_authenticated/settings/account'
+import { Route as AdminAuthenticatedErrorsErrorRouteImport } from './routes/admin/_authenticated/errors/$error'
+import { Route as AdminAuthenticatedEventsEventIdIndexRouteImport } from './routes/admin/_authenticated/events/$eventId/index'
+import { Route as AdminAuthenticatedEventsEventIdLayoutRouteImport } from './routes/admin/_authenticated/events/$eventId/layout'
 
-const ClerkRouteRoute = ClerkRouteRouteImport.update({
-  id: '/clerk',
-  path: '/clerk',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BookIndexRoute = BookIndexRouteImport.update({
@@ -61,14 +44,14 @@ const BookIndexRoute = BookIndexRouteImport.update({
   path: '/book/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const BookSlugRoute = BookSlugRouteImport.update({
   id: '/book/$slug',
   path: '/book/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminSignInRoute = AdminSignInRouteImport.update({
+  id: '/admin/sign-in',
+  path: '/admin/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
 const errors503Route = errors503RouteImport.update({
@@ -96,409 +79,271 @@ const errors401Route = errors401RouteImport.update({
   path: '/401',
   getParentRoute: () => rootRouteImport,
 } as any)
-const authSignUpRoute = authSignUpRouteImport.update({
-  id: '/(auth)/sign-up',
-  path: '/sign-up',
+const AdminAuthenticatedRouteRoute = AdminAuthenticatedRouteRouteImport.update({
+  id: '/admin/_authenticated',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const authSignIn2Route = authSignIn2RouteImport.update({
-  id: '/(auth)/sign-in-2',
-  path: '/sign-in-2',
-  getParentRoute: () => rootRouteImport,
+const AdminAuthenticatedIndexRoute = AdminAuthenticatedIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminAuthenticatedRouteRoute,
 } as any)
-const authSignInRoute = authSignInRouteImport.update({
-  id: '/(auth)/sign-in',
-  path: '/sign-in',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const authOtpRoute = authOtpRouteImport.update({
-  id: '/(auth)/otp',
-  path: '/otp',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const authForgotPasswordRoute = authForgotPasswordRouteImport.update({
-  id: '/(auth)/forgot-password',
-  path: '/forgot-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ClerkAuthenticatedRouteRoute = ClerkAuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
-  getParentRoute: () => ClerkRouteRoute,
-} as any)
-const ClerkauthRouteRoute = ClerkauthRouteRouteImport.update({
-  id: '/(auth)',
-  getParentRoute: () => ClerkRouteRoute,
-} as any)
-const AuthenticatedSettingsRouteRoute =
-  AuthenticatedSettingsRouteRouteImport.update({
+const AdminAuthenticatedSettingsRouteRoute =
+  AdminAuthenticatedSettingsRouteRouteImport.update({
     id: '/settings',
     path: '/settings',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
-const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexRouteImport.update({
-  id: '/users/',
-  path: '/users/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedTasksIndexRoute = AuthenticatedTasksIndexRouteImport.update({
-  id: '/tasks/',
-  path: '/tasks/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedSlip2goIndexRoute =
-  AuthenticatedSlip2goIndexRouteImport.update({
+const AdminAuthenticatedSlip2goIndexRoute =
+  AdminAuthenticatedSlip2goIndexRouteImport.update({
     id: '/slip2go/',
     path: '/slip2go/',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
-const AuthenticatedSettingsIndexRoute =
-  AuthenticatedSettingsIndexRouteImport.update({
+const AdminAuthenticatedSettingsIndexRoute =
+  AdminAuthenticatedSettingsIndexRouteImport.update({
     id: '/',
     path: '/',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+    getParentRoute: () => AdminAuthenticatedSettingsRouteRoute,
   } as any)
-const AuthenticatedHelpCenterIndexRoute =
-  AuthenticatedHelpCenterIndexRouteImport.update({
-    id: '/help-center/',
-    path: '/help-center/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedEventsIndexRoute =
-  AuthenticatedEventsIndexRouteImport.update({
+const AdminAuthenticatedEventsIndexRoute =
+  AdminAuthenticatedEventsIndexRouteImport.update({
     id: '/events/',
     path: '/events/',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
-const AuthenticatedChatsIndexRoute = AuthenticatedChatsIndexRouteImport.update({
-  id: '/chats/',
-  path: '/chats/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedBookingsIndexRoute =
-  AuthenticatedBookingsIndexRouteImport.update({
+const AdminAuthenticatedBookingsIndexRoute =
+  AdminAuthenticatedBookingsIndexRouteImport.update({
     id: '/bookings/',
     path: '/bookings/',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
-const AuthenticatedAppsIndexRoute = AuthenticatedAppsIndexRouteImport.update({
-  id: '/apps/',
-  path: '/apps/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const ClerkAuthenticatedUserManagementRoute =
-  ClerkAuthenticatedUserManagementRouteImport.update({
-    id: '/user-management',
-    path: '/user-management',
-    getParentRoute: () => ClerkAuthenticatedRouteRoute,
+const AdminAuthenticatedAdminsIndexRoute =
+  AdminAuthenticatedAdminsIndexRouteImport.update({
+    id: '/admins/',
+    path: '/admins/',
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
-const ClerkauthSignUpRoute = ClerkauthSignUpRouteImport.update({
-  id: '/sign-up',
-  path: '/sign-up',
-  getParentRoute: () => ClerkauthRouteRoute,
-} as any)
-const ClerkauthSignInRoute = ClerkauthSignInRouteImport.update({
-  id: '/sign-in',
-  path: '/sign-in',
-  getParentRoute: () => ClerkauthRouteRoute,
-} as any)
-const AuthenticatedSettingsNotificationsRoute =
-  AuthenticatedSettingsNotificationsRouteImport.update({
+const AdminAuthenticatedSettingsNotificationsRoute =
+  AdminAuthenticatedSettingsNotificationsRouteImport.update({
     id: '/notifications',
     path: '/notifications',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+    getParentRoute: () => AdminAuthenticatedSettingsRouteRoute,
   } as any)
-const AuthenticatedSettingsDisplayRoute =
-  AuthenticatedSettingsDisplayRouteImport.update({
+const AdminAuthenticatedSettingsDisplayRoute =
+  AdminAuthenticatedSettingsDisplayRouteImport.update({
     id: '/display',
     path: '/display',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+    getParentRoute: () => AdminAuthenticatedSettingsRouteRoute,
   } as any)
-const AuthenticatedSettingsAppearanceRoute =
-  AuthenticatedSettingsAppearanceRouteImport.update({
+const AdminAuthenticatedSettingsAppearanceRoute =
+  AdminAuthenticatedSettingsAppearanceRouteImport.update({
     id: '/appearance',
     path: '/appearance',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+    getParentRoute: () => AdminAuthenticatedSettingsRouteRoute,
   } as any)
-const AuthenticatedSettingsAccountRoute =
-  AuthenticatedSettingsAccountRouteImport.update({
+const AdminAuthenticatedSettingsAccountRoute =
+  AdminAuthenticatedSettingsAccountRouteImport.update({
     id: '/account',
     path: '/account',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+    getParentRoute: () => AdminAuthenticatedSettingsRouteRoute,
   } as any)
-const AuthenticatedErrorsErrorRoute =
-  AuthenticatedErrorsErrorRouteImport.update({
+const AdminAuthenticatedErrorsErrorRoute =
+  AdminAuthenticatedErrorsErrorRouteImport.update({
     id: '/errors/$error',
     path: '/errors/$error',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
-const AuthenticatedEventsEventIdIndexRoute =
-  AuthenticatedEventsEventIdIndexRouteImport.update({
+const AdminAuthenticatedEventsEventIdIndexRoute =
+  AdminAuthenticatedEventsEventIdIndexRouteImport.update({
     id: '/events/$eventId/',
     path: '/events/$eventId/',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
-const AuthenticatedEventsEventIdLayoutRoute =
-  AuthenticatedEventsEventIdLayoutRouteImport.update({
+const AdminAuthenticatedEventsEventIdLayoutRoute =
+  AdminAuthenticatedEventsEventIdLayoutRouteImport.update({
     id: '/events/$eventId/layout',
     path: '/events/$eventId/layout',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    getParentRoute: () => AdminAuthenticatedRouteRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AuthenticatedIndexRoute
-  '/clerk': typeof ClerkAuthenticatedRouteRouteWithChildren
-  '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
-  '/forgot-password': typeof authForgotPasswordRoute
-  '/otp': typeof authOtpRoute
-  '/sign-in': typeof authSignInRoute
-  '/sign-in-2': typeof authSignIn2Route
-  '/sign-up': typeof authSignUpRoute
+  '/': typeof IndexRoute
+  '/admin': typeof AdminAuthenticatedRouteRouteWithChildren
   '/401': typeof errors401Route
   '/403': typeof errors403Route
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/admin/sign-in': typeof AdminSignInRoute
   '/book/$slug': typeof BookSlugRoute
   '/book/': typeof BookIndexRoute
-  '/errors/$error': typeof AuthenticatedErrorsErrorRoute
-  '/settings/account': typeof AuthenticatedSettingsAccountRoute
-  '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
-  '/settings/display': typeof AuthenticatedSettingsDisplayRoute
-  '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
-  '/clerk/sign-in': typeof ClerkauthSignInRoute
-  '/clerk/sign-up': typeof ClerkauthSignUpRoute
-  '/clerk/user-management': typeof ClerkAuthenticatedUserManagementRoute
-  '/apps/': typeof AuthenticatedAppsIndexRoute
-  '/bookings/': typeof AuthenticatedBookingsIndexRoute
-  '/chats/': typeof AuthenticatedChatsIndexRoute
-  '/events/': typeof AuthenticatedEventsIndexRoute
-  '/help-center/': typeof AuthenticatedHelpCenterIndexRoute
-  '/settings/': typeof AuthenticatedSettingsIndexRoute
-  '/slip2go/': typeof AuthenticatedSlip2goIndexRoute
-  '/tasks/': typeof AuthenticatedTasksIndexRoute
-  '/users/': typeof AuthenticatedUsersIndexRoute
-  '/events/$eventId/layout': typeof AuthenticatedEventsEventIdLayoutRoute
-  '/events/$eventId/': typeof AuthenticatedEventsEventIdIndexRoute
+  '/admin/settings': typeof AdminAuthenticatedSettingsRouteRouteWithChildren
+  '/admin/': typeof AdminAuthenticatedIndexRoute
+  '/admin/errors/$error': typeof AdminAuthenticatedErrorsErrorRoute
+  '/admin/settings/account': typeof AdminAuthenticatedSettingsAccountRoute
+  '/admin/settings/appearance': typeof AdminAuthenticatedSettingsAppearanceRoute
+  '/admin/settings/display': typeof AdminAuthenticatedSettingsDisplayRoute
+  '/admin/settings/notifications': typeof AdminAuthenticatedSettingsNotificationsRoute
+  '/admin/admins/': typeof AdminAuthenticatedAdminsIndexRoute
+  '/admin/bookings/': typeof AdminAuthenticatedBookingsIndexRoute
+  '/admin/events/': typeof AdminAuthenticatedEventsIndexRoute
+  '/admin/settings/': typeof AdminAuthenticatedSettingsIndexRoute
+  '/admin/slip2go/': typeof AdminAuthenticatedSlip2goIndexRoute
+  '/admin/events/$eventId/layout': typeof AdminAuthenticatedEventsEventIdLayoutRoute
+  '/admin/events/$eventId/': typeof AdminAuthenticatedEventsEventIdIndexRoute
 }
 export interface FileRoutesByTo {
-  '/clerk': typeof ClerkAuthenticatedRouteRouteWithChildren
-  '/forgot-password': typeof authForgotPasswordRoute
-  '/otp': typeof authOtpRoute
-  '/sign-in': typeof authSignInRoute
-  '/sign-in-2': typeof authSignIn2Route
-  '/sign-up': typeof authSignUpRoute
+  '/': typeof IndexRoute
   '/401': typeof errors401Route
   '/403': typeof errors403Route
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/admin/sign-in': typeof AdminSignInRoute
   '/book/$slug': typeof BookSlugRoute
-  '/': typeof AuthenticatedIndexRoute
   '/book': typeof BookIndexRoute
-  '/errors/$error': typeof AuthenticatedErrorsErrorRoute
-  '/settings/account': typeof AuthenticatedSettingsAccountRoute
-  '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
-  '/settings/display': typeof AuthenticatedSettingsDisplayRoute
-  '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
-  '/clerk/sign-in': typeof ClerkauthSignInRoute
-  '/clerk/sign-up': typeof ClerkauthSignUpRoute
-  '/clerk/user-management': typeof ClerkAuthenticatedUserManagementRoute
-  '/apps': typeof AuthenticatedAppsIndexRoute
-  '/bookings': typeof AuthenticatedBookingsIndexRoute
-  '/chats': typeof AuthenticatedChatsIndexRoute
-  '/events': typeof AuthenticatedEventsIndexRoute
-  '/help-center': typeof AuthenticatedHelpCenterIndexRoute
-  '/settings': typeof AuthenticatedSettingsIndexRoute
-  '/slip2go': typeof AuthenticatedSlip2goIndexRoute
-  '/tasks': typeof AuthenticatedTasksIndexRoute
-  '/users': typeof AuthenticatedUsersIndexRoute
-  '/events/$eventId/layout': typeof AuthenticatedEventsEventIdLayoutRoute
-  '/events/$eventId': typeof AuthenticatedEventsEventIdIndexRoute
+  '/admin': typeof AdminAuthenticatedIndexRoute
+  '/admin/errors/$error': typeof AdminAuthenticatedErrorsErrorRoute
+  '/admin/settings/account': typeof AdminAuthenticatedSettingsAccountRoute
+  '/admin/settings/appearance': typeof AdminAuthenticatedSettingsAppearanceRoute
+  '/admin/settings/display': typeof AdminAuthenticatedSettingsDisplayRoute
+  '/admin/settings/notifications': typeof AdminAuthenticatedSettingsNotificationsRoute
+  '/admin/admins': typeof AdminAuthenticatedAdminsIndexRoute
+  '/admin/bookings': typeof AdminAuthenticatedBookingsIndexRoute
+  '/admin/events': typeof AdminAuthenticatedEventsIndexRoute
+  '/admin/settings': typeof AdminAuthenticatedSettingsIndexRoute
+  '/admin/slip2go': typeof AdminAuthenticatedSlip2goIndexRoute
+  '/admin/events/$eventId/layout': typeof AdminAuthenticatedEventsEventIdLayoutRoute
+  '/admin/events/$eventId': typeof AdminAuthenticatedEventsEventIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
-  '/clerk': typeof ClerkRouteRouteWithChildren
-  '/_authenticated/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
-  '/clerk/(auth)': typeof ClerkauthRouteRouteWithChildren
-  '/clerk/_authenticated': typeof ClerkAuthenticatedRouteRouteWithChildren
-  '/(auth)/forgot-password': typeof authForgotPasswordRoute
-  '/(auth)/otp': typeof authOtpRoute
-  '/(auth)/sign-in': typeof authSignInRoute
-  '/(auth)/sign-in-2': typeof authSignIn2Route
-  '/(auth)/sign-up': typeof authSignUpRoute
+  '/': typeof IndexRoute
+  '/admin/_authenticated': typeof AdminAuthenticatedRouteRouteWithChildren
   '/(errors)/401': typeof errors401Route
   '/(errors)/403': typeof errors403Route
   '/(errors)/404': typeof errors404Route
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
+  '/admin/sign-in': typeof AdminSignInRoute
   '/book/$slug': typeof BookSlugRoute
-  '/_authenticated/': typeof AuthenticatedIndexRoute
   '/book/': typeof BookIndexRoute
-  '/_authenticated/errors/$error': typeof AuthenticatedErrorsErrorRoute
-  '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
-  '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
-  '/_authenticated/settings/display': typeof AuthenticatedSettingsDisplayRoute
-  '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
-  '/clerk/(auth)/sign-in': typeof ClerkauthSignInRoute
-  '/clerk/(auth)/sign-up': typeof ClerkauthSignUpRoute
-  '/clerk/_authenticated/user-management': typeof ClerkAuthenticatedUserManagementRoute
-  '/_authenticated/apps/': typeof AuthenticatedAppsIndexRoute
-  '/_authenticated/bookings/': typeof AuthenticatedBookingsIndexRoute
-  '/_authenticated/chats/': typeof AuthenticatedChatsIndexRoute
-  '/_authenticated/events/': typeof AuthenticatedEventsIndexRoute
-  '/_authenticated/help-center/': typeof AuthenticatedHelpCenterIndexRoute
-  '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
-  '/_authenticated/slip2go/': typeof AuthenticatedSlip2goIndexRoute
-  '/_authenticated/tasks/': typeof AuthenticatedTasksIndexRoute
-  '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
-  '/_authenticated/events/$eventId/layout': typeof AuthenticatedEventsEventIdLayoutRoute
-  '/_authenticated/events/$eventId/': typeof AuthenticatedEventsEventIdIndexRoute
+  '/admin/_authenticated/settings': typeof AdminAuthenticatedSettingsRouteRouteWithChildren
+  '/admin/_authenticated/': typeof AdminAuthenticatedIndexRoute
+  '/admin/_authenticated/errors/$error': typeof AdminAuthenticatedErrorsErrorRoute
+  '/admin/_authenticated/settings/account': typeof AdminAuthenticatedSettingsAccountRoute
+  '/admin/_authenticated/settings/appearance': typeof AdminAuthenticatedSettingsAppearanceRoute
+  '/admin/_authenticated/settings/display': typeof AdminAuthenticatedSettingsDisplayRoute
+  '/admin/_authenticated/settings/notifications': typeof AdminAuthenticatedSettingsNotificationsRoute
+  '/admin/_authenticated/admins/': typeof AdminAuthenticatedAdminsIndexRoute
+  '/admin/_authenticated/bookings/': typeof AdminAuthenticatedBookingsIndexRoute
+  '/admin/_authenticated/events/': typeof AdminAuthenticatedEventsIndexRoute
+  '/admin/_authenticated/settings/': typeof AdminAuthenticatedSettingsIndexRoute
+  '/admin/_authenticated/slip2go/': typeof AdminAuthenticatedSlip2goIndexRoute
+  '/admin/_authenticated/events/$eventId/layout': typeof AdminAuthenticatedEventsEventIdLayoutRoute
+  '/admin/_authenticated/events/$eventId/': typeof AdminAuthenticatedEventsEventIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/clerk'
-    | '/settings'
-    | '/forgot-password'
-    | '/otp'
-    | '/sign-in'
-    | '/sign-in-2'
-    | '/sign-up'
+    | '/admin'
     | '/401'
     | '/403'
     | '/404'
     | '/500'
     | '/503'
+    | '/admin/sign-in'
     | '/book/$slug'
     | '/book/'
-    | '/errors/$error'
-    | '/settings/account'
-    | '/settings/appearance'
-    | '/settings/display'
-    | '/settings/notifications'
-    | '/clerk/sign-in'
-    | '/clerk/sign-up'
-    | '/clerk/user-management'
-    | '/apps/'
-    | '/bookings/'
-    | '/chats/'
-    | '/events/'
-    | '/help-center/'
-    | '/settings/'
-    | '/slip2go/'
-    | '/tasks/'
-    | '/users/'
-    | '/events/$eventId/layout'
-    | '/events/$eventId/'
+    | '/admin/settings'
+    | '/admin/'
+    | '/admin/errors/$error'
+    | '/admin/settings/account'
+    | '/admin/settings/appearance'
+    | '/admin/settings/display'
+    | '/admin/settings/notifications'
+    | '/admin/admins/'
+    | '/admin/bookings/'
+    | '/admin/events/'
+    | '/admin/settings/'
+    | '/admin/slip2go/'
+    | '/admin/events/$eventId/layout'
+    | '/admin/events/$eventId/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/clerk'
-    | '/forgot-password'
-    | '/otp'
-    | '/sign-in'
-    | '/sign-in-2'
-    | '/sign-up'
+    | '/'
     | '/401'
     | '/403'
     | '/404'
     | '/500'
     | '/503'
+    | '/admin/sign-in'
     | '/book/$slug'
-    | '/'
     | '/book'
-    | '/errors/$error'
-    | '/settings/account'
-    | '/settings/appearance'
-    | '/settings/display'
-    | '/settings/notifications'
-    | '/clerk/sign-in'
-    | '/clerk/sign-up'
-    | '/clerk/user-management'
-    | '/apps'
-    | '/bookings'
-    | '/chats'
-    | '/events'
-    | '/help-center'
-    | '/settings'
-    | '/slip2go'
-    | '/tasks'
-    | '/users'
-    | '/events/$eventId/layout'
-    | '/events/$eventId'
+    | '/admin'
+    | '/admin/errors/$error'
+    | '/admin/settings/account'
+    | '/admin/settings/appearance'
+    | '/admin/settings/display'
+    | '/admin/settings/notifications'
+    | '/admin/admins'
+    | '/admin/bookings'
+    | '/admin/events'
+    | '/admin/settings'
+    | '/admin/slip2go'
+    | '/admin/events/$eventId/layout'
+    | '/admin/events/$eventId'
   id:
     | '__root__'
-    | '/_authenticated'
-    | '/clerk'
-    | '/_authenticated/settings'
-    | '/clerk/(auth)'
-    | '/clerk/_authenticated'
-    | '/(auth)/forgot-password'
-    | '/(auth)/otp'
-    | '/(auth)/sign-in'
-    | '/(auth)/sign-in-2'
-    | '/(auth)/sign-up'
+    | '/'
+    | '/admin/_authenticated'
     | '/(errors)/401'
     | '/(errors)/403'
     | '/(errors)/404'
     | '/(errors)/500'
     | '/(errors)/503'
+    | '/admin/sign-in'
     | '/book/$slug'
-    | '/_authenticated/'
     | '/book/'
-    | '/_authenticated/errors/$error'
-    | '/_authenticated/settings/account'
-    | '/_authenticated/settings/appearance'
-    | '/_authenticated/settings/display'
-    | '/_authenticated/settings/notifications'
-    | '/clerk/(auth)/sign-in'
-    | '/clerk/(auth)/sign-up'
-    | '/clerk/_authenticated/user-management'
-    | '/_authenticated/apps/'
-    | '/_authenticated/bookings/'
-    | '/_authenticated/chats/'
-    | '/_authenticated/events/'
-    | '/_authenticated/help-center/'
-    | '/_authenticated/settings/'
-    | '/_authenticated/slip2go/'
-    | '/_authenticated/tasks/'
-    | '/_authenticated/users/'
-    | '/_authenticated/events/$eventId/layout'
-    | '/_authenticated/events/$eventId/'
+    | '/admin/_authenticated/settings'
+    | '/admin/_authenticated/'
+    | '/admin/_authenticated/errors/$error'
+    | '/admin/_authenticated/settings/account'
+    | '/admin/_authenticated/settings/appearance'
+    | '/admin/_authenticated/settings/display'
+    | '/admin/_authenticated/settings/notifications'
+    | '/admin/_authenticated/admins/'
+    | '/admin/_authenticated/bookings/'
+    | '/admin/_authenticated/events/'
+    | '/admin/_authenticated/settings/'
+    | '/admin/_authenticated/slip2go/'
+    | '/admin/_authenticated/events/$eventId/layout'
+    | '/admin/_authenticated/events/$eventId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
-  ClerkRouteRoute: typeof ClerkRouteRouteWithChildren
-  authForgotPasswordRoute: typeof authForgotPasswordRoute
-  authOtpRoute: typeof authOtpRoute
-  authSignInRoute: typeof authSignInRoute
-  authSignIn2Route: typeof authSignIn2Route
-  authSignUpRoute: typeof authSignUpRoute
+  IndexRoute: typeof IndexRoute
+  AdminAuthenticatedRouteRoute: typeof AdminAuthenticatedRouteRouteWithChildren
   errors401Route: typeof errors401Route
   errors403Route: typeof errors403Route
   errors404Route: typeof errors404Route
   errors500Route: typeof errors500Route
   errors503Route: typeof errors503Route
+  AdminSignInRoute: typeof AdminSignInRoute
   BookSlugRoute: typeof BookSlugRoute
   BookIndexRoute: typeof BookIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/clerk': {
-      id: '/clerk'
-      path: '/clerk'
-      fullPath: '/clerk'
-      preLoaderRoute: typeof ClerkRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated': {
-      id: '/_authenticated'
-      path: ''
+    '/': {
+      id: '/'
+      path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/book/': {
@@ -508,18 +353,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BookIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/': {
-      id: '/_authenticated/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/book/$slug': {
       id: '/book/$slug'
       path: '/book/$slug'
       fullPath: '/book/$slug'
       preLoaderRoute: typeof BookSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/sign-in': {
+      id: '/admin/sign-in'
+      path: '/admin/sign-in'
+      fullPath: '/admin/sign-in'
+      preLoaderRoute: typeof AdminSignInRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(errors)/503': {
@@ -557,312 +402,182 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof errors401RouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/(auth)/sign-up': {
-      id: '/(auth)/sign-up'
-      path: '/sign-up'
-      fullPath: '/sign-up'
-      preLoaderRoute: typeof authSignUpRouteImport
+    '/admin/_authenticated': {
+      id: '/admin/_authenticated'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminAuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/(auth)/sign-in-2': {
-      id: '/(auth)/sign-in-2'
-      path: '/sign-in-2'
-      fullPath: '/sign-in-2'
-      preLoaderRoute: typeof authSignIn2RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(auth)/sign-in': {
-      id: '/(auth)/sign-in'
-      path: '/sign-in'
-      fullPath: '/sign-in'
-      preLoaderRoute: typeof authSignInRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(auth)/otp': {
-      id: '/(auth)/otp'
-      path: '/otp'
-      fullPath: '/otp'
-      preLoaderRoute: typeof authOtpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(auth)/forgot-password': {
-      id: '/(auth)/forgot-password'
-      path: '/forgot-password'
-      fullPath: '/forgot-password'
-      preLoaderRoute: typeof authForgotPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/clerk/_authenticated': {
-      id: '/clerk/_authenticated'
-      path: ''
-      fullPath: '/clerk'
-      preLoaderRoute: typeof ClerkAuthenticatedRouteRouteImport
-      parentRoute: typeof ClerkRouteRoute
-    }
-    '/clerk/(auth)': {
-      id: '/clerk/(auth)'
-      path: ''
-      fullPath: '/clerk'
-      preLoaderRoute: typeof ClerkauthRouteRouteImport
-      parentRoute: typeof ClerkRouteRoute
-    }
-    '/_authenticated/settings': {
-      id: '/_authenticated/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AuthenticatedSettingsRouteRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/users/': {
-      id: '/_authenticated/users/'
-      path: '/users'
-      fullPath: '/users/'
-      preLoaderRoute: typeof AuthenticatedUsersIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/tasks/': {
-      id: '/_authenticated/tasks/'
-      path: '/tasks'
-      fullPath: '/tasks/'
-      preLoaderRoute: typeof AuthenticatedTasksIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/slip2go/': {
-      id: '/_authenticated/slip2go/'
-      path: '/slip2go'
-      fullPath: '/slip2go/'
-      preLoaderRoute: typeof AuthenticatedSlip2goIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/settings/': {
-      id: '/_authenticated/settings/'
+    '/admin/_authenticated/': {
+      id: '/admin/_authenticated/'
       path: '/'
-      fullPath: '/settings/'
-      preLoaderRoute: typeof AuthenticatedSettingsIndexRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminAuthenticatedIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
     }
-    '/_authenticated/help-center/': {
-      id: '/_authenticated/help-center/'
-      path: '/help-center'
-      fullPath: '/help-center/'
-      preLoaderRoute: typeof AuthenticatedHelpCenterIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/admin/_authenticated/settings': {
+      id: '/admin/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminAuthenticatedSettingsRouteRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
     }
-    '/_authenticated/events/': {
-      id: '/_authenticated/events/'
+    '/admin/_authenticated/slip2go/': {
+      id: '/admin/_authenticated/slip2go/'
+      path: '/slip2go'
+      fullPath: '/admin/slip2go/'
+      preLoaderRoute: typeof AdminAuthenticatedSlip2goIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
+    }
+    '/admin/_authenticated/settings/': {
+      id: '/admin/_authenticated/settings/'
+      path: '/'
+      fullPath: '/admin/settings/'
+      preLoaderRoute: typeof AdminAuthenticatedSettingsIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedSettingsRouteRoute
+    }
+    '/admin/_authenticated/events/': {
+      id: '/admin/_authenticated/events/'
       path: '/events'
-      fullPath: '/events/'
-      preLoaderRoute: typeof AuthenticatedEventsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      fullPath: '/admin/events/'
+      preLoaderRoute: typeof AdminAuthenticatedEventsIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
     }
-    '/_authenticated/chats/': {
-      id: '/_authenticated/chats/'
-      path: '/chats'
-      fullPath: '/chats/'
-      preLoaderRoute: typeof AuthenticatedChatsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/bookings/': {
-      id: '/_authenticated/bookings/'
+    '/admin/_authenticated/bookings/': {
+      id: '/admin/_authenticated/bookings/'
       path: '/bookings'
-      fullPath: '/bookings/'
-      preLoaderRoute: typeof AuthenticatedBookingsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      fullPath: '/admin/bookings/'
+      preLoaderRoute: typeof AdminAuthenticatedBookingsIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
     }
-    '/_authenticated/apps/': {
-      id: '/_authenticated/apps/'
-      path: '/apps'
-      fullPath: '/apps/'
-      preLoaderRoute: typeof AuthenticatedAppsIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/admin/_authenticated/admins/': {
+      id: '/admin/_authenticated/admins/'
+      path: '/admins'
+      fullPath: '/admin/admins/'
+      preLoaderRoute: typeof AdminAuthenticatedAdminsIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
     }
-    '/clerk/_authenticated/user-management': {
-      id: '/clerk/_authenticated/user-management'
-      path: '/user-management'
-      fullPath: '/clerk/user-management'
-      preLoaderRoute: typeof ClerkAuthenticatedUserManagementRouteImport
-      parentRoute: typeof ClerkAuthenticatedRouteRoute
-    }
-    '/clerk/(auth)/sign-up': {
-      id: '/clerk/(auth)/sign-up'
-      path: '/sign-up'
-      fullPath: '/clerk/sign-up'
-      preLoaderRoute: typeof ClerkauthSignUpRouteImport
-      parentRoute: typeof ClerkauthRouteRoute
-    }
-    '/clerk/(auth)/sign-in': {
-      id: '/clerk/(auth)/sign-in'
-      path: '/sign-in'
-      fullPath: '/clerk/sign-in'
-      preLoaderRoute: typeof ClerkauthSignInRouteImport
-      parentRoute: typeof ClerkauthRouteRoute
-    }
-    '/_authenticated/settings/notifications': {
-      id: '/_authenticated/settings/notifications'
+    '/admin/_authenticated/settings/notifications': {
+      id: '/admin/_authenticated/settings/notifications'
       path: '/notifications'
-      fullPath: '/settings/notifications'
-      preLoaderRoute: typeof AuthenticatedSettingsNotificationsRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
+      fullPath: '/admin/settings/notifications'
+      preLoaderRoute: typeof AdminAuthenticatedSettingsNotificationsRouteImport
+      parentRoute: typeof AdminAuthenticatedSettingsRouteRoute
     }
-    '/_authenticated/settings/display': {
-      id: '/_authenticated/settings/display'
+    '/admin/_authenticated/settings/display': {
+      id: '/admin/_authenticated/settings/display'
       path: '/display'
-      fullPath: '/settings/display'
-      preLoaderRoute: typeof AuthenticatedSettingsDisplayRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
+      fullPath: '/admin/settings/display'
+      preLoaderRoute: typeof AdminAuthenticatedSettingsDisplayRouteImport
+      parentRoute: typeof AdminAuthenticatedSettingsRouteRoute
     }
-    '/_authenticated/settings/appearance': {
-      id: '/_authenticated/settings/appearance'
+    '/admin/_authenticated/settings/appearance': {
+      id: '/admin/_authenticated/settings/appearance'
       path: '/appearance'
-      fullPath: '/settings/appearance'
-      preLoaderRoute: typeof AuthenticatedSettingsAppearanceRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
+      fullPath: '/admin/settings/appearance'
+      preLoaderRoute: typeof AdminAuthenticatedSettingsAppearanceRouteImport
+      parentRoute: typeof AdminAuthenticatedSettingsRouteRoute
     }
-    '/_authenticated/settings/account': {
-      id: '/_authenticated/settings/account'
+    '/admin/_authenticated/settings/account': {
+      id: '/admin/_authenticated/settings/account'
       path: '/account'
-      fullPath: '/settings/account'
-      preLoaderRoute: typeof AuthenticatedSettingsAccountRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
+      fullPath: '/admin/settings/account'
+      preLoaderRoute: typeof AdminAuthenticatedSettingsAccountRouteImport
+      parentRoute: typeof AdminAuthenticatedSettingsRouteRoute
     }
-    '/_authenticated/errors/$error': {
-      id: '/_authenticated/errors/$error'
+    '/admin/_authenticated/errors/$error': {
+      id: '/admin/_authenticated/errors/$error'
       path: '/errors/$error'
-      fullPath: '/errors/$error'
-      preLoaderRoute: typeof AuthenticatedErrorsErrorRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      fullPath: '/admin/errors/$error'
+      preLoaderRoute: typeof AdminAuthenticatedErrorsErrorRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
     }
-    '/_authenticated/events/$eventId/': {
-      id: '/_authenticated/events/$eventId/'
+    '/admin/_authenticated/events/$eventId/': {
+      id: '/admin/_authenticated/events/$eventId/'
       path: '/events/$eventId'
-      fullPath: '/events/$eventId/'
-      preLoaderRoute: typeof AuthenticatedEventsEventIdIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      fullPath: '/admin/events/$eventId/'
+      preLoaderRoute: typeof AdminAuthenticatedEventsEventIdIndexRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
     }
-    '/_authenticated/events/$eventId/layout': {
-      id: '/_authenticated/events/$eventId/layout'
+    '/admin/_authenticated/events/$eventId/layout': {
+      id: '/admin/_authenticated/events/$eventId/layout'
       path: '/events/$eventId/layout'
-      fullPath: '/events/$eventId/layout'
-      preLoaderRoute: typeof AuthenticatedEventsEventIdLayoutRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      fullPath: '/admin/events/$eventId/layout'
+      preLoaderRoute: typeof AdminAuthenticatedEventsEventIdLayoutRouteImport
+      parentRoute: typeof AdminAuthenticatedRouteRoute
     }
   }
 }
 
-interface AuthenticatedSettingsRouteRouteChildren {
-  AuthenticatedSettingsAccountRoute: typeof AuthenticatedSettingsAccountRoute
-  AuthenticatedSettingsAppearanceRoute: typeof AuthenticatedSettingsAppearanceRoute
-  AuthenticatedSettingsDisplayRoute: typeof AuthenticatedSettingsDisplayRoute
-  AuthenticatedSettingsNotificationsRoute: typeof AuthenticatedSettingsNotificationsRoute
-  AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
+interface AdminAuthenticatedSettingsRouteRouteChildren {
+  AdminAuthenticatedSettingsAccountRoute: typeof AdminAuthenticatedSettingsAccountRoute
+  AdminAuthenticatedSettingsAppearanceRoute: typeof AdminAuthenticatedSettingsAppearanceRoute
+  AdminAuthenticatedSettingsDisplayRoute: typeof AdminAuthenticatedSettingsDisplayRoute
+  AdminAuthenticatedSettingsNotificationsRoute: typeof AdminAuthenticatedSettingsNotificationsRoute
+  AdminAuthenticatedSettingsIndexRoute: typeof AdminAuthenticatedSettingsIndexRoute
 }
 
-const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteChildren =
+const AdminAuthenticatedSettingsRouteRouteChildren: AdminAuthenticatedSettingsRouteRouteChildren =
   {
-    AuthenticatedSettingsAccountRoute: AuthenticatedSettingsAccountRoute,
-    AuthenticatedSettingsAppearanceRoute: AuthenticatedSettingsAppearanceRoute,
-    AuthenticatedSettingsDisplayRoute: AuthenticatedSettingsDisplayRoute,
-    AuthenticatedSettingsNotificationsRoute:
-      AuthenticatedSettingsNotificationsRoute,
-    AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
+    AdminAuthenticatedSettingsAccountRoute:
+      AdminAuthenticatedSettingsAccountRoute,
+    AdminAuthenticatedSettingsAppearanceRoute:
+      AdminAuthenticatedSettingsAppearanceRoute,
+    AdminAuthenticatedSettingsDisplayRoute:
+      AdminAuthenticatedSettingsDisplayRoute,
+    AdminAuthenticatedSettingsNotificationsRoute:
+      AdminAuthenticatedSettingsNotificationsRoute,
+    AdminAuthenticatedSettingsIndexRoute: AdminAuthenticatedSettingsIndexRoute,
   }
 
-const AuthenticatedSettingsRouteRouteWithChildren =
-  AuthenticatedSettingsRouteRoute._addFileChildren(
-    AuthenticatedSettingsRouteRouteChildren,
+const AdminAuthenticatedSettingsRouteRouteWithChildren =
+  AdminAuthenticatedSettingsRouteRoute._addFileChildren(
+    AdminAuthenticatedSettingsRouteRouteChildren,
   )
 
-interface AuthenticatedRouteRouteChildren {
-  AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
-  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
-  AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
-  AuthenticatedAppsIndexRoute: typeof AuthenticatedAppsIndexRoute
-  AuthenticatedBookingsIndexRoute: typeof AuthenticatedBookingsIndexRoute
-  AuthenticatedChatsIndexRoute: typeof AuthenticatedChatsIndexRoute
-  AuthenticatedEventsIndexRoute: typeof AuthenticatedEventsIndexRoute
-  AuthenticatedHelpCenterIndexRoute: typeof AuthenticatedHelpCenterIndexRoute
-  AuthenticatedSlip2goIndexRoute: typeof AuthenticatedSlip2goIndexRoute
-  AuthenticatedTasksIndexRoute: typeof AuthenticatedTasksIndexRoute
-  AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
-  AuthenticatedEventsEventIdLayoutRoute: typeof AuthenticatedEventsEventIdLayoutRoute
-  AuthenticatedEventsEventIdIndexRoute: typeof AuthenticatedEventsEventIdIndexRoute
+interface AdminAuthenticatedRouteRouteChildren {
+  AdminAuthenticatedSettingsRouteRoute: typeof AdminAuthenticatedSettingsRouteRouteWithChildren
+  AdminAuthenticatedIndexRoute: typeof AdminAuthenticatedIndexRoute
+  AdminAuthenticatedErrorsErrorRoute: typeof AdminAuthenticatedErrorsErrorRoute
+  AdminAuthenticatedAdminsIndexRoute: typeof AdminAuthenticatedAdminsIndexRoute
+  AdminAuthenticatedBookingsIndexRoute: typeof AdminAuthenticatedBookingsIndexRoute
+  AdminAuthenticatedEventsIndexRoute: typeof AdminAuthenticatedEventsIndexRoute
+  AdminAuthenticatedSlip2goIndexRoute: typeof AdminAuthenticatedSlip2goIndexRoute
+  AdminAuthenticatedEventsEventIdLayoutRoute: typeof AdminAuthenticatedEventsEventIdLayoutRoute
+  AdminAuthenticatedEventsEventIdIndexRoute: typeof AdminAuthenticatedEventsEventIdIndexRoute
 }
 
-const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
-  AuthenticatedIndexRoute: AuthenticatedIndexRoute,
-  AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
-  AuthenticatedAppsIndexRoute: AuthenticatedAppsIndexRoute,
-  AuthenticatedBookingsIndexRoute: AuthenticatedBookingsIndexRoute,
-  AuthenticatedChatsIndexRoute: AuthenticatedChatsIndexRoute,
-  AuthenticatedEventsIndexRoute: AuthenticatedEventsIndexRoute,
-  AuthenticatedHelpCenterIndexRoute: AuthenticatedHelpCenterIndexRoute,
-  AuthenticatedSlip2goIndexRoute: AuthenticatedSlip2goIndexRoute,
-  AuthenticatedTasksIndexRoute: AuthenticatedTasksIndexRoute,
-  AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
-  AuthenticatedEventsEventIdLayoutRoute: AuthenticatedEventsEventIdLayoutRoute,
-  AuthenticatedEventsEventIdIndexRoute: AuthenticatedEventsEventIdIndexRoute,
-}
-
-const AuthenticatedRouteRouteWithChildren =
-  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
-
-interface ClerkauthRouteRouteChildren {
-  ClerkauthSignInRoute: typeof ClerkauthSignInRoute
-  ClerkauthSignUpRoute: typeof ClerkauthSignUpRoute
-}
-
-const ClerkauthRouteRouteChildren: ClerkauthRouteRouteChildren = {
-  ClerkauthSignInRoute: ClerkauthSignInRoute,
-  ClerkauthSignUpRoute: ClerkauthSignUpRoute,
-}
-
-const ClerkauthRouteRouteWithChildren = ClerkauthRouteRoute._addFileChildren(
-  ClerkauthRouteRouteChildren,
-)
-
-interface ClerkAuthenticatedRouteRouteChildren {
-  ClerkAuthenticatedUserManagementRoute: typeof ClerkAuthenticatedUserManagementRoute
-}
-
-const ClerkAuthenticatedRouteRouteChildren: ClerkAuthenticatedRouteRouteChildren =
+const AdminAuthenticatedRouteRouteChildren: AdminAuthenticatedRouteRouteChildren =
   {
-    ClerkAuthenticatedUserManagementRoute:
-      ClerkAuthenticatedUserManagementRoute,
+    AdminAuthenticatedSettingsRouteRoute:
+      AdminAuthenticatedSettingsRouteRouteWithChildren,
+    AdminAuthenticatedIndexRoute: AdminAuthenticatedIndexRoute,
+    AdminAuthenticatedErrorsErrorRoute: AdminAuthenticatedErrorsErrorRoute,
+    AdminAuthenticatedAdminsIndexRoute: AdminAuthenticatedAdminsIndexRoute,
+    AdminAuthenticatedBookingsIndexRoute: AdminAuthenticatedBookingsIndexRoute,
+    AdminAuthenticatedEventsIndexRoute: AdminAuthenticatedEventsIndexRoute,
+    AdminAuthenticatedSlip2goIndexRoute: AdminAuthenticatedSlip2goIndexRoute,
+    AdminAuthenticatedEventsEventIdLayoutRoute:
+      AdminAuthenticatedEventsEventIdLayoutRoute,
+    AdminAuthenticatedEventsEventIdIndexRoute:
+      AdminAuthenticatedEventsEventIdIndexRoute,
   }
 
-const ClerkAuthenticatedRouteRouteWithChildren =
-  ClerkAuthenticatedRouteRoute._addFileChildren(
-    ClerkAuthenticatedRouteRouteChildren,
+const AdminAuthenticatedRouteRouteWithChildren =
+  AdminAuthenticatedRouteRoute._addFileChildren(
+    AdminAuthenticatedRouteRouteChildren,
   )
-
-interface ClerkRouteRouteChildren {
-  ClerkauthRouteRoute: typeof ClerkauthRouteRouteWithChildren
-  ClerkAuthenticatedRouteRoute: typeof ClerkAuthenticatedRouteRouteWithChildren
-}
-
-const ClerkRouteRouteChildren: ClerkRouteRouteChildren = {
-  ClerkauthRouteRoute: ClerkauthRouteRouteWithChildren,
-  ClerkAuthenticatedRouteRoute: ClerkAuthenticatedRouteRouteWithChildren,
-}
-
-const ClerkRouteRouteWithChildren = ClerkRouteRoute._addFileChildren(
-  ClerkRouteRouteChildren,
-)
 
 const rootRouteChildren: RootRouteChildren = {
-  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
-  ClerkRouteRoute: ClerkRouteRouteWithChildren,
-  authForgotPasswordRoute: authForgotPasswordRoute,
-  authOtpRoute: authOtpRoute,
-  authSignInRoute: authSignInRoute,
-  authSignIn2Route: authSignIn2Route,
-  authSignUpRoute: authSignUpRoute,
+  IndexRoute: IndexRoute,
+  AdminAuthenticatedRouteRoute: AdminAuthenticatedRouteRouteWithChildren,
   errors401Route: errors401Route,
   errors403Route: errors403Route,
   errors404Route: errors404Route,
   errors500Route: errors500Route,
   errors503Route: errors503Route,
+  AdminSignInRoute: AdminSignInRoute,
   BookSlugRoute: BookSlugRoute,
   BookIndexRoute: BookIndexRoute,
 }

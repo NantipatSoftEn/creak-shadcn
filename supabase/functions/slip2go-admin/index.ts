@@ -9,7 +9,7 @@
 // JSON body { "action": "mock" }
 //   -> { allowed: boolean }: whether verify-slip accepts made-up results (SLIP2GO_ALLOW_MOCK)
 //
-// Only signed-in users listed in public.admins may call it. Deploy with --no-verify-jwt;
+// Only admins (a Google identity whose email is in public.admins) may call it. Deploy with --no-verify-jwt;
 // the function checks the user's token itself.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { judge, type Slip2GoResult } from '../verify-slip/checks.ts'
@@ -82,12 +82,10 @@ Deno.serve(async (req) => {
     req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? ''
   const { data: who } = await db.auth.getUser(token)
   if (!who?.user) return json({ error: 'ต้องเข้าสู่ระบบก่อน' }, 401)
-  const { data: admin } = await db
-    .from('admins')
-    .select('user_id')
-    .eq('user_id', who.user.id)
-    .maybeSingle()
-  if (!admin) return json({ error: 'เฉพาะแอดมินเท่านั้น' }, 403)
+  const { data: ok } = await db.rpc('is_admin_user', {
+    p_user_id: who.user.id,
+  })
+  if (!ok) return json({ error: 'เฉพาะแอดมินเท่านั้น' }, 403)
 
   const isForm = req.headers
     .get('content-type')

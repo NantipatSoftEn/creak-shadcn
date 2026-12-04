@@ -31,7 +31,7 @@ export function Overview() {
       desc='สถานะโต๊ะและการจองของทุกงานที่ยังไม่เก็บถาวร'
       actions={
         <Button asChild>
-          <Link to='/events'>
+          <Link to='/admin/events'>
             <Plus /> จัดการงาน
           </Link>
         </Button>
@@ -45,7 +45,7 @@ export function Overview() {
           icon={<ClipboardCheck className='size-4 text-muted-foreground' />}
           link={
             <Link
-              to='/bookings'
+              to='/admin/bookings'
               search={{ status: 'awaiting_review' }}
               className='text-xs underline'
             >
@@ -83,7 +83,7 @@ export function Overview() {
                 <div>
                   <CardTitle>
                     <Link
-                      to='/events/$eventId'
+                      to='/admin/events/$eventId'
                       params={{ eventId: s.event.id }}
                       className='hover:underline'
                     >
@@ -130,7 +130,7 @@ export function Overview() {
                   {s.awaitingReview > 0 && (
                     <Button asChild size='sm'>
                       <Link
-                        to='/bookings'
+                        to='/admin/bookings'
                         search={{
                           status: 'awaiting_review',
                           event: s.event.id,
@@ -142,7 +142,7 @@ export function Overview() {
                   )}
                   <Button asChild size='sm' variant='outline'>
                     <Link
-                      to='/events/$eventId/layout'
+                      to='/admin/events/$eventId/layout'
                       params={{ eventId: s.event.id }}
                     >
                       แก้ผัง

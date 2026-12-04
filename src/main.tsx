@@ -10,6 +10,8 @@ import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { handleServerError } from '@/lib/handle-server-error'
+import { supabase } from '@/lib/supabase'
+import { profileOf } from '@/features/auth/admin-auth'
 import { DirectionProvider } from './context/direction-provider'
 import { ThemeProvider } from './context/theme-provider'
 // Generated Routes
@@ -54,7 +56,7 @@ const queryClient = new QueryClient({
           toast.error('Session expired!')
           useAuthStore.getState().auth.reset()
           const redirect = `${router.history.location.href}`
-          router.navigate({ to: '/sign-in', search: { redirect } })
+          router.navigate({ to: '/admin/sign-in', search: { redirect } })
         }
         if (error.response?.status === 500) {
           toast.error('Internal Server Error!')
@@ -77,6 +79,24 @@ const router = createRouter({
   context: { queryClient },
   defaultPreload: 'intent',
   defaultPreloadStaleTime: 0,
+})
+
+// Keep the auth store in sync with the Supabase (Google) session for components that read it
+supabase.auth.onAuthStateChange((_event, session) => {
+  const { auth } = useAuthStore.getState()
+  if (!session) {
+    if (auth.user) auth.reset()
+    return
+  }
+  const { name, email, avatar } = profileOf(session.user)
+  auth.setUser({
+    accountNo: session.user.id,
+    email,
+    name,
+    avatar,
+    role: ['admin'],
+    exp: (session.expires_at ?? 0) * 1000,
+  })
 })
 
 // Register the router instance for type safety

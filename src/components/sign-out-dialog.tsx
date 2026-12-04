@@ -22,7 +22,7 @@ export function SignOutDialog({ open, onOpenChange }: SignOutDialogProps) {
     // Preserve current location for redirect after sign-in
     const currentPath = location.href
     navigate({
-      to: '/sign-in',
+      to: '/admin/sign-in',
       search: { redirect: currentPath },
       replace: true,
     })
@@ -32,9 +32,10 @@ export function SignOutDialog({ open, onOpenChange }: SignOutDialogProps) {
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title='Sign out'
-      desc='Are you sure you want to sign out? You will need to sign in again to access your account.'
-      confirmText='Sign out'
+      title='ออกจากระบบ'
+      desc='ต้องการออกจากระบบหลังบ้านใช่ไหม'
+      confirmText='ออกจากระบบ'
+      cancelBtnText='ยกเลิก'
       destructive
       handleConfirm={handleSignOut}
       className='sm:max-w-sm'

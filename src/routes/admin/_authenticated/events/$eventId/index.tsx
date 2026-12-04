@@ -6,7 +6,7 @@ const searchSchema = z.object({
   tab: z.enum(['zones', 'tables', 'plan']).optional().catch(undefined),
 })
 
-export const Route = createFileRoute('/_authenticated/events/$eventId/')({
+export const Route = createFileRoute('/admin/_authenticated/events/$eventId/')({
   validateSearch: searchSchema,
   component: EventDetail,
 })

@@ -19,7 +19,7 @@ import {
 } from '../data/api'
 import { eventStatusLabel } from '../data/constants'
 
-const route = getRouteApi('/_authenticated/events/$eventId/')
+const route = getRouteApi('/admin/_authenticated/events/$eventId/')
 
 export function EventDetail() {
   const { eventId } = route.useParams()
@@ -37,7 +37,7 @@ export function EventDetail() {
       title={
         <span className='flex items-center gap-3'>
           <Button asChild variant='ghost' size='icon' className='-ms-2'>
-            <Link to='/events' aria-label='กลับ'>
+            <Link to='/admin/events' aria-label='กลับ'>
               <ArrowLeft />
             </Link>
           </Button>
@@ -64,7 +64,7 @@ export function EventDetail() {
             <Pencil /> ข้อมูลงาน
           </Button>
           <Button asChild>
-            <Link to='/events/$eventId/layout' params={{ eventId }}>
+            <Link to='/admin/events/$eventId/layout' params={{ eventId }}>
               <LayoutGrid /> เปิดตัวแก้ผัง
             </Link>
           </Button>

@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabase'
+import { useAuthStore } from '@/stores/auth-store'
 import { useLayout } from '@/context/layout-provider'
 import {
   Sidebar,
@@ -16,10 +15,7 @@ import { TeamSwitcher } from './team-switcher'
 
 export function AppSidebar() {
   const { collapsible, variant } = useLayout()
-  const [email, setEmail] = useState('')
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ''))
-  }, [])
+  const user = useAuthStore((s) => s.auth.user)
   return (
     <Sidebar collapsible={collapsible} variant={variant}>
       <SidebarHeader>
@@ -35,7 +31,13 @@ export function AppSidebar() {
         ))}
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={{ ...sidebarData.user, email }} />
+        <NavUser
+          user={{
+            name: user?.name || sidebarData.user.name,
+            email: user?.email ?? '',
+            avatar: user?.avatar ?? '',
+          }}
+        />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

@@ -23,17 +23,6 @@ export const qk = {
   shapes: (eventId: string) => ['shapes', eventId] as const,
   bookings: ['bookings'] as const,
   stats: ['stats'] as const,
-  isAdmin: ['is-admin'] as const,
-}
-
-// ------------------------------------------------------------------ auth
-
-export function useIsAdmin() {
-  return useQuery({
-    queryKey: qk.isAdmin,
-    queryFn: async () => unwrap(await supabase.rpc('is_admin')) as boolean,
-    staleTime: 60_000,
-  })
 }
 
 // ------------------------------------------------------------------ events

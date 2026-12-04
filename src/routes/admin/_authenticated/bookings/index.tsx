@@ -18,7 +18,7 @@ const searchSchema = z.object({
   event: z.string().optional().catch(undefined),
 })
 
-export const Route = createFileRoute('/_authenticated/bookings/')({
+export const Route = createFileRoute('/admin/_authenticated/bookings/')({
   validateSearch: searchSchema,
   component: Bookings,
 })

@@ -41,7 +41,7 @@ import { BookingSheet } from './components/booking-sheet'
 import { ChangeTablesDialog } from './components/change-tables-dialog'
 import { approvedBySlip2Go, SLIP2GO_LABEL } from './slip2go'
 
-const route = getRouteApi('/_authenticated/bookings/')
+const route = getRouteApi('/admin/_authenticated/bookings/')
 
 const TABS: (BookingStatus | 'all')[] = [
   'awaiting_review',

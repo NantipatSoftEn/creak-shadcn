@@ -65,7 +65,7 @@ export function Events() {
                 <div className='min-w-0'>
                   <CardTitle className='truncate text-lg'>
                     <Link
-                      to='/events/$eventId'
+                      to='/admin/events/$eventId'
                       params={{ eventId: ev.id }}
                       className='hover:underline'
                     >
@@ -105,7 +105,7 @@ export function Events() {
                       <DropdownMenuItem
                         onClick={() =>
                           navigate({
-                            to: '/events/$eventId/layout',
+                            to: '/admin/events/$eventId/layout',
                             params: { eventId: ev.id },
                           })
                         }
@@ -149,13 +149,16 @@ export function Events() {
                     size='sm'
                     className='flex-1'
                   >
-                    <Link to='/events/$eventId' params={{ eventId: ev.id }}>
+                    <Link
+                      to='/admin/events/$eventId'
+                      params={{ eventId: ev.id }}
+                    >
                       โซนและโต๊ะ
                     </Link>
                   </Button>
                   <Button asChild size='sm' className='flex-1'>
                     <Link
-                      to='/events/$eventId/layout'
+                      to='/admin/events/$eventId/layout'
                       params={{ eventId: ev.id }}
                     >
                       <LayoutGrid /> แก้ผัง
@@ -179,7 +182,7 @@ export function Events() {
         event={editing === 'new' ? null : editing}
         onSaved={(ev) =>
           editing === 'new' &&
-          navigate({ to: '/events/$eventId', params: { eventId: ev.id } })
+          navigate({ to: '/admin/events/$eventId', params: { eventId: ev.id } })
         }
       />
       <ConfirmDialog

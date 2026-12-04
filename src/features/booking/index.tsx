@@ -14,10 +14,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ThemeSwitch } from '@/components/theme-switch'
 import { useTables, useTablesRealtime } from '@/features/events/data/api'
 import type { BoothTable } from '@/features/events/data/types'
 import { priceOf, useBookedLogos, usePublicEvent } from './api'
+import { BookingHeader } from './components/booking-header'
 import { BookingPlan, PlanLegend } from './components/booking-plan'
 import { Cart } from './components/cart'
 import { CheckoutDialog } from './components/checkout-dialog'
@@ -292,14 +292,7 @@ function Pill({
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className='min-h-svh bg-background'>
-      <header className='sticky top-0 z-30 border-b bg-background/80 backdrop-blur'>
-        <div className='mx-auto flex h-14 max-w-7xl items-center justify-between px-4'>
-          <span className='text-lg font-extrabold tracking-tight'>
-            MAYU<span className='text-primary/60'>CARD</span>
-          </span>
-          <ThemeSwitch />
-        </div>
-      </header>
+      <BookingHeader />
       <main className='mx-auto grid max-w-7xl gap-6 px-4 py-6'>{children}</main>
     </div>
   )

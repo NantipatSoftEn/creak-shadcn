@@ -42,13 +42,13 @@ describe('SignOutDialog', () => {
       <SignOutDialog open onOpenChange={vi.fn()} />
     )
 
-    await userEvent.click(getByRole('button', { name: /^Sign out$/i }))
+    await userEvent.click(getByRole('button', { name: /^ออกจากระบบ$/ }))
 
     await vi.waitFor(() => expect(reset).toHaveBeenCalledOnce())
     expect(signOut).toHaveBeenCalledOnce()
     expect(clear).toHaveBeenCalledOnce()
     expect(navigate).toHaveBeenCalledWith({
-      to: '/sign-in',
+      to: '/admin/sign-in',
       search: { redirect: MOCK_HREF },
       replace: true,
     })
@@ -59,7 +59,7 @@ describe('SignOutDialog', () => {
       <SignOutDialog open onOpenChange={vi.fn()} />
     )
 
-    await userEvent.click(getByRole('button', { name: /^Cancel$/i }))
+    await userEvent.click(getByRole('button', { name: /^ยกเลิก$/ }))
 
     expect(reset).not.toHaveBeenCalled()
     expect(signOut).not.toHaveBeenCalled()
