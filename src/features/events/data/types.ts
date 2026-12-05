@@ -22,6 +22,10 @@ export type McEvent = {
   contact_email: string | null
   /** LINE OA id or phone shown in confirmation emails */
   contact_line: string | null
+  /** installments (ทยอยโอน): least % of the total that keeps the tables; null = pay in full only */
+  installment_min_percent: number | null
+  /** installments: pay the rest by this time */
+  installment_due_at: string | null
   note: string | null
   created_at: string
 }
@@ -72,6 +76,7 @@ export type LayoutShape = {
 export type BookingStatus =
   | 'pending_payment'
   | 'awaiting_review'
+  | 'partially_paid'
   | 'confirmed'
   | 'rejected'
   | 'cancelled'
@@ -100,6 +105,26 @@ export type PaymentSlip = {
   receiver_account: string | null
   sender_name: string | null
   verified_at: string | null
+  /** uploaded by an admin in the back office: never auto-rejected */
+  added_by: string | null
+}
+
+export type PaymentKind = 'slip' | 'cash' | 'refund' | 'void'
+
+/** One line of a booking's payment history. Never edited or deleted: mistakes get a void line. */
+export type BookingPayment = {
+  id: string
+  booking_id: string
+  kind: PaymentKind
+  amount: number
+  slip_id: string | null
+  voids_id: string | null
+  image_path: string | null
+  note: string | null
+  source: 'slip2go' | 'admin' | 'backfill'
+  created_by: string | null
+  created_by_email: string | null
+  created_at: string
 }
 
 export type SlipVerifyStatus = 'checking' | 'passed' | 'failed' | 'error'
@@ -128,11 +153,22 @@ export type Booking = {
   confirmation_email_error: string | null
   confirmation_email_sent_at: string | null
   confirmation_email_id: string | null
+  /** money counted so far (ledger total) */
+  paid_amount: number
+  /** first reached partially_paid or confirmed */
+  secured_at: string | null
+  /** stranded: money is in but the booking could not go on; refund or follow up */
+  payment_flag: 'stranded' | null
+  /** secret for the customer's pay page /pay/<token> */
+  pay_token: string
   created_at: string
 }
 
 export type BookingWithDetails = Booking & {
-  event: Pick<McEvent, 'id' | 'name'> | null
+  event: Pick<
+    McEvent,
+    'id' | 'name' | 'installment_min_percent' | 'installment_due_at'
+  > | null
   booking_tables: {
     price: number
     table:
@@ -142,4 +178,5 @@ export type BookingWithDetails = Booking & {
       | null
   }[]
   payment_slips: PaymentSlip[]
+  booking_payments: BookingPayment[]
 }

@@ -260,7 +260,7 @@ export function useTablesRealtime(eventId: string) {
 // ------------------------------------------------------------------ bookings
 
 const bookingSelect =
-  '*, event:events(id,name), booking_tables(price, table:tables(id,code,zone:zones(name,color))), payment_slips(*)'
+  '*, event:events(id,name,installment_min_percent,installment_due_at), booking_tables(price, table:tables(id,code,zone:zones(name,color))), payment_slips(*), booking_payments(*)'
 
 export function useBookings(filter: {
   eventId?: string
@@ -278,8 +278,12 @@ export function useBookings(filter: {
       if (filter.status && filter.status !== 'all')
         q = q.eq('status', filter.status)
       const rows = unwrap(await q) as BookingWithDetails[]
-      for (const b of rows)
+      for (const b of rows) {
         b.payment_slips.sort((a, c) => c.created_at.localeCompare(a.created_at))
+        b.booking_payments.sort((a, c) =>
+          a.created_at.localeCompare(c.created_at)
+        )
+      }
       return rows
     },
   })
@@ -302,6 +306,11 @@ export function useBookingsRealtime() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'payment_slips' },
+        refresh
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'booking_payments' },
         refresh
       )
       .subscribe()
@@ -378,6 +387,111 @@ export const useChangeBookingTables = () =>
           })
         ) as { old_total: number; new_total: number }[]
       )[0]
+  )
+
+// ------------------------------------------------------------------ payments (ledger)
+
+/** Cash / other received, or a refund given back. Both need a note; a refund may carry a slip. */
+export const useAddPayment = () =>
+  useBookingMutation(
+    async (a: {
+      bookingId: string
+      kind: 'cash' | 'refund'
+      amount: number
+      note: string
+      image?: File | null
+    }) => {
+      let path: string | null = null
+      if (a.image) {
+        path = `refunds/${a.bookingId}/${crypto.randomUUID()}.${a.image.name.split('.').pop()?.toLowerCase() || 'jpg'}`
+        const up = await supabase.storage
+          .from('slips')
+          .upload(path, a.image, { contentType: a.image.type })
+        if (up.error) throw new Error(up.error.message)
+      }
+      return unwrap(
+        await supabase.rpc('admin_add_payment', {
+          p_booking_id: a.bookingId,
+          p_kind: a.kind,
+          p_amount: a.amount,
+          p_note: a.note,
+          p_image_path: path,
+        })
+      )
+    }
+  )
+
+/** Admin uploads a slip; the caller then asks verify-slip to check it (see admin-payments). */
+export async function adminAddSlip(a: {
+  bookingId: string
+  bookingNo: string
+  file: File
+  amount: number
+}) {
+  const path = `${a.bookingNo}/admin-${crypto.randomUUID()}.${a.file.name.split('.').pop()?.toLowerCase() || 'jpg'}`
+  const up = await supabase.storage
+    .from('slips')
+    .upload(path, a.file, { contentType: a.file.type })
+  if (up.error) throw new Error(up.error.message)
+  return unwrap(
+    await supabase.rpc('admin_add_slip', {
+      p_booking_id: a.bookingId,
+      p_image_path: path,
+      p_amount: a.amount,
+    })
+  ) as string
+}
+
+export const useCountSlip = () =>
+  useBookingMutation(
+    async (a: { slipId: string; amount: number; note?: string }) =>
+      unwrap(
+        await supabase.rpc('admin_count_slip', {
+          p_slip_id: a.slipId,
+          p_amount: a.amount,
+          p_note: a.note ?? null,
+        })
+      )
+  )
+
+export const useDiscardSlip = () =>
+  useBookingMutation(async (a: { slipId: string; reason?: string }) =>
+    unwrap(
+      await supabase.rpc('admin_discard_slip', {
+        p_slip_id: a.slipId,
+        p_reason: a.reason ?? null,
+      })
+    )
+  )
+
+export const useVoidPayment = () =>
+  useBookingMutation(async (a: { paymentId: string; note: string }) =>
+    unwrap(
+      await supabase.rpc('admin_void_payment', {
+        p_payment_id: a.paymentId,
+        p_note: a.note,
+      })
+    )
+  )
+
+export const useConfirmBooking = () =>
+  useBookingMutation(async (a: { bookingId: string; note?: string }) =>
+    unwrap(
+      await supabase.rpc('admin_confirm_booking', {
+        p_booking_id: a.bookingId,
+        p_note: a.note ?? null,
+      })
+    )
+  )
+
+export const useResumeBooking = () =>
+  useBookingMutation(async (a: { bookingId: string; note?: string }) =>
+    unwrap(
+      await supabase.rpc('admin_resume_booking', {
+        p_booking_id: a.bookingId,
+        p_note: a.note ?? null,
+      })
+    )
   )
 
 export const useReleaseExpired = () =>

@@ -22,6 +22,7 @@ export const tableStatusLabel: Record<TableStatus, string> = {
 export const bookingStatusLabel: Record<BookingStatus, string> = {
   pending_payment: 'รอชำระเงิน',
   awaiting_review: 'รอตรวจสลิป',
+  partially_paid: 'ชำระบางส่วน',
   confirmed: 'ยืนยันแล้ว',
   rejected: 'สลิปไม่ผ่าน',
   cancelled: 'ยกเลิก',
@@ -46,6 +47,7 @@ export const statusTone: Record<string, string> = {
   blocked: 'bg-muted text-muted-foreground',
   pending_payment: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
   awaiting_review: 'bg-violet-500/15 text-violet-700 dark:text-violet-400',
+  partially_paid: 'bg-sky-500/15 text-sky-700 dark:text-sky-400',
   confirmed: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
   rejected: 'bg-red-500/15 text-red-700 dark:text-red-400',
   cancelled: 'bg-muted text-muted-foreground',
@@ -55,7 +57,14 @@ export const statusTone: Record<string, string> = {
 }
 
 export const baht = (n: number | null | undefined) =>
-  n == null ? '-' : `฿${n.toLocaleString('th-TH')}`
+  n == null ? '-' : `฿${Number(n).toLocaleString('th-TH')}`
+
+export const paymentKindLabel = {
+  slip: 'สลิป',
+  cash: 'เงินสด / อื่นๆ',
+  refund: 'คืนเงิน',
+  void: 'ยกเลิกรายการ',
+} as const
 
 export const tablePrice = (
   t: { price_override: number | null; zone_id: string | null },

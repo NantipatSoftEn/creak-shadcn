@@ -1,14 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { format } from 'date-fns'
-import {
-  CircleAlert,
-  CircleCheck,
-  Copy,
-  ImagePlus,
-  Loader2,
-  WandSparkles,
-  Zap,
-} from 'lucide-react'
+import { Copy, ImagePlus, Loader2, WandSparkles, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -41,7 +32,9 @@ import {
 } from '../api'
 import { DEV_MODE, devFill } from '../dev-fill'
 import { DevSlipToggle } from '../dev-slip'
-import { SlipForm } from './slip-form'
+import { type PayChoice, plannedAmount, summarize } from '../payment'
+import { PayChoiceBox } from './pay-choice'
+import { PaymentResult } from './payment-result'
 
 type Props = {
   open: boolean
@@ -155,6 +148,8 @@ function BookingFormView({
   const [slip, setSlip] = useState<File | null>(null)
   const [logo, setLogo] = useState<File | null>(null)
   const [tried, setTried] = useState(false)
+  const [payChoice, setPayChoice] = useState<PayChoice>('full')
+  const [payTyped, setPayTyped] = useState('')
   const create = useCreateBooking()
   const { user } = useSession()
   // Signed in with Google: fill empty fields from last booking, then from the Google profile.
@@ -194,12 +189,15 @@ function BookingFormView({
   // electricity is charged once per shop (booking), whatever the number of tables
   const power = f.needs_power ? event.power_fee : 0
   const total = tablesTotal + power
+  const money = summarize(total, 0, event.installment_min_percent)
+  const plan = plannedAmount(payChoice, payTyped, money)
   const phone = f.phone.replace(/[\s-]/g, '')
   const errors = {
     shop_name: !f.shop_name.trim() && 'กรอกชื่อร้านหรือแบรนด์',
     customer_name: !f.customer_name.trim() && 'กรอกชื่อผู้ติดต่อ',
     phone: !/^0\d{8,9}$/.test(phone) && 'เบอร์โทร 10 หลัก เช่น 0812345678',
     email: !/^\S+@\S+\.\S+$/.test(f.email.trim()) && 'กรอกอีเมลให้ถูกต้อง',
+    pay: plan.error ?? (false as const),
     slip: !slip && 'ต้องแนบสลิปก่อนยืนยันการจอง',
   }
   const firstError = Object.values(errors).find(Boolean)
@@ -218,7 +216,7 @@ function BookingFormView({
         tableIds: tables.map((t) => t.id),
         form: { ...f, phone, email: f.email.trim() },
         slip: slip!,
-        slipAmount: total,
+        slipAmount: plan.amount,
         logo,
       },
       {
@@ -363,6 +361,17 @@ function BookingFormView({
           total={total}
           power={power}
           tablesTotal={tablesTotal}
+          payNow={plan.error ? null : plan.amount}
+        />
+        <PayChoiceBox
+          id='f-pay'
+          summary={money}
+          dueAt={event.installment_due_at}
+          choice={payChoice}
+          onChoice={setPayChoice}
+          typed={payTyped}
+          onTyped={setPayTyped}
+          showError={tried}
         />
 
         <FilePick
@@ -448,11 +457,14 @@ function BankBox({
   total,
   power,
   tablesTotal,
+  payNow,
 }: {
   event: McEvent
   total: number
   power: number
   tablesTotal: number
+  /** installments: what the customer chose to transfer now (null while the amount is invalid) */
+  payNow: number | null
 }) {
   const copy = (text: string, what: string) =>
     navigator.clipboard
@@ -500,18 +512,25 @@ function BankBox({
       <div className='grid gap-1 border-t pt-3 text-sm'>
         <Row label='ค่าโต๊ะ' value={`${baht(tablesTotal)} บาท`} />
         {power > 0 && <Row label='ค่าไฟฟ้า' value={`${baht(power)} บาท`} />}
+        {payNow != null && payNow !== total && (
+          <Row label='ยอดรวมทั้งหมด' value={`${baht(total)} บาท`} />
+        )}
         <div className='flex items-baseline justify-between pt-1'>
-          <span className='font-medium'>ยอดที่ต้องโอน</span>
+          <span className='font-medium'>
+            {payNow != null && payNow !== total
+              ? 'ยอดที่จะโอนครั้งนี้'
+              : 'ยอดที่ต้องโอน'}
+          </span>
           <span className='flex items-center gap-2'>
             <span className='text-2xl font-bold tabular-nums'>
-              {baht(total)}
+              {baht(payNow ?? total)}
             </span>
             บาท
             <button
               type='button'
               aria-label='คัดลอกยอดเงิน'
               className='text-muted-foreground hover:text-foreground'
-              onClick={() => copy(String(total), 'ยอดเงิน')}
+              onClick={() => copy(String(payNow ?? total), 'ยอดเงิน')}
             >
               <Copy className='size-3.5' />
             </button>
@@ -634,77 +653,17 @@ function Done({
   booking: CreatedBooking
   onClose: () => void
 }) {
-  // the latest check: the first slip's, or a resent slip's
-  const [check, setCheck] = useState(booking.verify)
-  const confirmed = check?.confirmed === true
-  const cancelled = check?.cancelled === true
-  const rejected = check?.rejected === true && !cancelled
-  const failed = check?.result === 'failed'
-  const until = check?.retry_until
-    ? format(new Date(check.retry_until), 'HH:mm')
-    : null
   return (
-    <div className='grid justify-items-center gap-3 px-6 py-10 text-center'>
-      {failed ? (
-        <CircleAlert className='size-16 text-destructive' />
-      ) : (
-        <CircleCheck className='size-16 text-emerald-500' />
-      )}
-      <DialogTitle className='text-xl'>
-        {confirmed
-          ? 'ยืนยันการจองแล้ว'
-          : cancelled
-            ? 'การจองถูกยกเลิก'
-            : rejected
-            ? 'สลิปไม่ผ่านการตรวจ'
-            : 'ส่งการจองเรียบร้อย'}
-      </DialogTitle>
-      <DialogDescription>
-        {confirmed
-          ? 'ระบบตรวจสลิปผ่านแล้ว โต๊ะเป็นของคุณ'
-          : cancelled
-            ? `${check!.message} ส่งสลิปไม่ผ่านครบ 3 ครั้ง ระบบจึงยกเลิกการจองและปล่อยโต๊ะแล้ว ถ้ายังต้องการโต๊ะ กรุณาจองใหม่`
-            : rejected
-            ? `ส่งสลิปใหม่ได้เลย โต๊ะยังล็อกไว้ให้${until ? `ถึง ${until} น.` : 'ชั่วคราว'} ถ้าเลยเวลานี้โต๊ะจะหลุด`
-            : failed
-              ? `สลิปยังไม่ผ่าน: ${check!.message} ผู้จัดจะตรวจอีกครั้ง ระหว่างนี้โต๊ะยังล็อกไว้ให้คุณ`
-              : 'ผู้จัดจะตรวจสลิปและยืนยันการจองให้ ระหว่างนี้โต๊ะถูกล็อกไว้ให้คุณแล้ว'}
-      </DialogDescription>
-      <div className='rounded-xl border bg-muted/40 px-6 py-3'>
-        <div className='text-xs text-muted-foreground'>เลขจองของคุณ</div>
-        <div className='font-mono text-2xl font-bold'>{booking.booking_no}</div>
-        <div className='text-sm text-muted-foreground'>
-          ยอด {baht(booking.total_amount)} บาท
-        </div>
-      </div>
-      {rejected && (
-        <div className='w-full text-start'>
-          <SlipForm
-            key={check?.retry_until ?? 'first'}
-            bookingNo={booking.booking_no}
-            phone={booking.phone}
-            amount={booking.total_amount}
-            initialFailure={
-              check?.attempts_left != null
-                ? `${check.message} (ส่งได้อีก ${check.attempts_left} ครั้ง)`
-                : check!.message
-            }
-            onDone={setCheck}
-          />
-        </div>
-      )}
-      {!confirmed && !rejected && !cancelled && (
-        <p className='text-xs text-muted-foreground'>
-          เก็บเลขจองไว้ ถ้าสลิปไม่ผ่านจะใช้เลขนี้ส่งสลิปใหม่
-        </p>
-      )}
-      <Button
-        variant={rejected ? 'ghost' : 'default'}
-        className='mt-2 rounded-full px-8'
-        onClick={onClose}
-      >
-        {rejected ? 'ปิด แล้วส่งสลิปทีหลัง' : 'เสร็จสิ้น'}
-      </Button>
+    <div className='grid gap-3 px-6 py-8'>
+      <PaymentResult
+        token={booking.pay_token}
+        bookingNo={booking.booking_no}
+        total={booking.total_amount}
+        initial={booking.verify}
+        title={(t) => <DialogTitle className='text-xl'>{t}</DialogTitle>}
+        description={(t) => <DialogDescription>{t}</DialogDescription>}
+        onClose={onClose}
+      />
     </div>
   )
 }

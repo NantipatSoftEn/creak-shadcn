@@ -39,6 +39,13 @@ import type {
 import { canChangeTables } from './can-change'
 import { BookingSheet } from './components/booking-sheet'
 import { ChangeTablesDialog } from './components/change-tables-dialog'
+import { MoneyBadges } from './components/payment-ledger'
+import {
+  matchesMoneyFilter,
+  type MoneyFilter,
+  moneyFilterLabel,
+  moneyOf,
+} from './payment-flags'
 import { approvedBySlip2Go, SLIP2GO_LABEL } from './slip2go'
 
 const route = getRouteApi('/admin/_authenticated/bookings/')
@@ -46,6 +53,7 @@ const route = getRouteApi('/admin/_authenticated/bookings/')
 const TABS: (BookingStatus | 'all')[] = [
   'awaiting_review',
   'pending_payment',
+  'partially_paid',
   'confirmed',
   'rejected',
   'all',
@@ -56,6 +64,7 @@ export function Bookings() {
   const navigate = route.useNavigate()
   const status = search.status ?? 'awaiting_review'
   const eventId = search.event
+  const flag = search.flag
   const [q, setQ] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const [moveId, setMoveId] = useState<string | null>(null)
@@ -66,8 +75,11 @@ export function Bookings() {
 
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase()
-    if (!s) return data
-    return data.filter((b) =>
+    const byFlag = flag
+      ? data.filter((b) => matchesMoneyFilter(moneyOf(b), flag))
+      : data
+    if (!s) return byFlag
+    return byFlag.filter((b) =>
       [
         b.booking_no,
         b.customer_name,
@@ -79,7 +91,7 @@ export function Bookings() {
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(s))
     )
-  }, [data, q])
+  }, [data, q, flag])
   const open = data.find((b) => b.id === openId) ?? null
   const moving = data.find((b) => b.id === moveId) ?? null
   const { data: logoUrls, isError: logoError } = useLogoUrls(
@@ -147,6 +159,30 @@ export function Bookings() {
             ))}
           </SelectContent>
         </Select>
+        <Select
+          value={flag ?? 'all'}
+          onValueChange={(v) =>
+            navigate({
+              search: (p) => ({
+                ...p,
+                flag: v === 'all' ? undefined : (v as MoneyFilter),
+              }),
+              replace: true,
+            })
+          }
+        >
+          <SelectTrigger className='h-9 w-40'>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value='all'>ทุกยอดเงิน</SelectItem>
+            {(Object.keys(moneyFilterLabel) as MoneyFilter[]).map((k) => (
+              <SelectItem key={k} value={k}>
+                {moneyFilterLabel[k]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Input
           placeholder='ค้นหา เลขจอง ชื่อ เบอร์ โต๊ะ'
           value={q}
@@ -164,6 +200,7 @@ export function Bookings() {
               <TableHead>ร้าน / ลูกค้า</TableHead>
               <TableHead>โต๊ะ</TableHead>
               <TableHead className='text-end'>ยอด</TableHead>
+              <TableHead className='text-end'>ชำระแล้ว / คงเหลือ</TableHead>
               <TableHead>สถานะ</TableHead>
               <TableHead className='hidden lg:table-cell'>งาน</TableHead>
               <TableHead className='hidden md:table-cell'>เวลา</TableHead>
@@ -173,6 +210,10 @@ export function Bookings() {
           <TableBody>
             {rows.map((b) => {
               const slip = b.payment_slips[0]
+              const m = moneyOf(b)
+              const pendingSlip = b.payment_slips.some(
+                (x) => x.status === 'pending'
+              )
               return (
                 <TableRow
                   key={b.id}
@@ -210,11 +251,28 @@ export function Bookings() {
                   </TableCell>
                   <TableCell className='text-end tabular-nums'>
                     {baht(b.total_amount)}
-                    {slip?.amount != null && slip.amount !== b.total_amount && (
-                      <div className='text-xs text-destructive'>
-                        สลิป {baht(slip.amount)}
-                      </div>
-                    )}
+                    {m.minPercent == null &&
+                      slip?.status === 'pending' &&
+                      slip.amount != null &&
+                      slip.amount !== m.remaining && (
+                        <div className='text-xs text-destructive'>
+                          สลิป {baht(slip.amount)}
+                        </div>
+                      )}
+                  </TableCell>
+                  <TableCell className='text-end text-sm tabular-nums'>
+                    <div className='text-emerald-700 dark:text-emerald-400'>
+                      {baht(m.paid)}
+                    </div>
+                    <div
+                      className={
+                        m.remaining > 0
+                          ? 'text-muted-foreground'
+                          : 'text-muted-foreground/50'
+                      }
+                    >
+                      {m.remaining > 0 ? `ค้าง ${baht(m.remaining)}` : 'ครบ'}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <StatusBadge
@@ -226,6 +284,14 @@ export function Bookings() {
                         {SLIP2GO_LABEL}
                       </div>
                     )}
+                    <MoneyBadges
+                      overdue={m.overdue}
+                      refund={m.refund}
+                      stranded={m.stranded}
+                      pendingSlip={
+                        pendingSlip && b.status !== 'awaiting_review'
+                      }
+                    />
                   </TableCell>
                   <TableCell className='hidden lg:table-cell'>
                     {b.event?.name}
@@ -258,14 +324,14 @@ export function Bookings() {
             })}
             {!isLoading && rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={8} className='h-24 text-center'>
+                <TableCell colSpan={9} className='h-24 text-center'>
                   ไม่มีรายการ
                 </TableCell>
               </TableRow>
             )}
             {isLoading && (
               <TableRow>
-                <TableCell colSpan={8} className='h-24 text-center'>
+                <TableCell colSpan={9} className='h-24 text-center'>
                   กำลังโหลด…
                 </TableCell>
               </TableRow>

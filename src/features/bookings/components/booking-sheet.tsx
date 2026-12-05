@@ -16,6 +16,7 @@ import {
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   Sheet,
@@ -33,6 +34,8 @@ import {
   slipUrl,
   useApproveSlip,
   useCancelBooking,
+  useCountSlip,
+  useDiscardSlip,
   useRejectSlip,
 } from '@/features/events/data/api'
 import {
@@ -46,6 +49,7 @@ import type {
 } from '@/features/events/data/types'
 import { canChangeTables } from '../can-change'
 import { approvedBySlip2Go, SLIP2GO_LABEL } from '../slip2go'
+import { PaymentLedger } from './payment-ledger'
 
 const dt = (s: string | null) =>
   s ? format(new Date(s), 'd MMM yyyy HH:mm') : '-'
@@ -63,9 +67,13 @@ export function BookingSheet({
   const cancel = useCancelBooking()
   const canCancel =
     b &&
-    ['pending_payment', 'awaiting_review', 'rejected', 'confirmed'].includes(
-      b.status
-    )
+    [
+      'pending_payment',
+      'awaiting_review',
+      'partially_paid',
+      'rejected',
+      'confirmed',
+    ].includes(b.status)
 
   return (
     <Sheet open={!!b} onOpenChange={onOpenChange}>
@@ -169,6 +177,8 @@ export function BookingSheet({
                 </div>
               </div>
 
+              <PaymentLedger booking={b} />
+
               <EmailStatusBox booking={b} />
 
               {b.logo_path && <LogoPreview path={b.logo_path} />}
@@ -186,12 +196,17 @@ export function BookingSheet({
                   <SlipCard
                     key={s.id}
                     slip={s}
-                    expected={b.total_amount}
+                    expected={
+                      b.event?.installment_min_percent != null
+                        ? null
+                        : Math.max(0, b.total_amount - Number(b.paid_amount))
+                    }
                     latest={i === 0}
                     bookingOpen={[
                       'awaiting_review',
                       'rejected',
                       'pending_payment',
+                      'partially_paid',
                     ].includes(b.status)}
                   />
                 ))}
@@ -247,7 +262,8 @@ function SlipCard({
   bookingOpen,
 }: {
   slip: PaymentSlip
-  expected: number
+  /** what the slip should be (no installments); null = any amount counts */
+  expected: number | null
   latest: boolean
   bookingOpen: boolean
 }) {
@@ -279,13 +295,26 @@ function SlipCard({
     }
   }, [slip.image_path])
 
-  const mismatch = slip.amount != null && slip.amount !== expected
-  const reviewable = latest && slip.status === 'pending' && bookingOpen
+  const byAdmin = slip.added_by != null
+  const mismatch =
+    expected != null &&
+    slip.status === 'pending' &&
+    slip.amount != null &&
+    slip.amount !== expected
+  const reviewable =
+    !byAdmin && latest && slip.status === 'pending' && bookingOpen
+  const adminPending =
+    byAdmin &&
+    slip.status === 'pending' &&
+    slip.verify_status !== 'checking' &&
+    slip.verify_status !== null
 
   return (
     <div className='grid gap-3 rounded-md border p-3'>
       <div className='flex items-center justify-between text-sm'>
-        <span>ส่งเมื่อ {dt(slip.created_at)}</span>
+        <span>
+          {byAdmin ? 'แอดมินเพิ่ม' : 'ส่งเมื่อ'} {dt(slip.created_at)}
+        </span>
         <StatusBadge
           status={slip.status}
           label={
@@ -341,6 +370,7 @@ function SlipCard({
           </>
         )}
       </dl>
+      {adminPending && <AdminSlipDecision slip={slip} />}
       {reviewable && !rejecting && (
         <div className='grid grid-cols-2 gap-2'>
           <Button
@@ -356,7 +386,7 @@ function SlipCard({
                 { slipId: slip.id },
                 {
                   onSuccess: () =>
-                    toast.success('อนุมัติแล้ว โต๊ะถูกจองเรียบร้อย'),
+                    toast.success('อนุมัติสลิปแล้ว นับยอดเรียบร้อย'),
                 }
               )
             }
@@ -407,6 +437,68 @@ function SlipCard({
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+/** An admin's own slip that Slip2Go did not pass: the admin counts it anyway or drops it. */
+function AdminSlipDecision({ slip }: { slip: PaymentSlip }) {
+  const [amount, setAmount] = useState(
+    String(slip.verified_amount ?? slip.amount ?? '')
+  )
+  const count = useCountSlip()
+  const discard = useDiscardSlip()
+  const n = Number(amount)
+  return (
+    <div className='grid gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-2'>
+      <p className='text-sm font-medium text-destructive'>
+        สลิปนี้ยังไม่ถูกนับยอด เลือกว่าจะนับหรือยกเลิก
+      </p>
+      <div className='flex items-end gap-2'>
+        <div className='grid flex-1 gap-1'>
+          <Label htmlFor={`cnt-${slip.id}`} className='text-xs'>
+            ยอดที่จะนับ (บาท)
+          </Label>
+          <Input
+            id={`cnt-${slip.id}`}
+            type='number'
+            inputMode='decimal'
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+        </div>
+        <Button
+          size='sm'
+          disabled={!(n > 0) || count.isPending}
+          onClick={() =>
+            count.mutate(
+              { slipId: slip.id, amount: n },
+              {
+                onSuccess: () => toast.success('นับยอดแล้ว'),
+                onError: (e) => toast.error(e.message),
+              }
+            )
+          }
+        >
+          <Check /> ยืนยันนับยอด
+        </Button>
+        <Button
+          size='sm'
+          variant='outline'
+          disabled={discard.isPending}
+          onClick={() =>
+            discard.mutate(
+              { slipId: slip.id },
+              {
+                onSuccess: () => toast.success('ยกเลิกสลิปแล้ว'),
+                onError: (e) => toast.error(e.message),
+              }
+            )
+          }
+        >
+          <X /> ยกเลิกสลิป
+        </Button>
+      </div>
     </div>
   )
 }

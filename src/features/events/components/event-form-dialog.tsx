@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -30,8 +31,14 @@ type Props = {
   onSaved?: (ev: McEvent) => void
 }
 
-const toLocal = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toISOString().slice(0, 16) : ''
+/** ISO time -> the browser's local "yyyy-MM-ddTHH:mm" for datetime-local inputs. */
+const toLocal = (iso: string | null | undefined) => {
+  if (!iso) return ''
+  const d = new Date(iso)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16)
+}
 const fromLocal = (v: string) => (v ? new Date(v).toISOString() : null)
 
 export function EventFormDialog({ open, onOpenChange, event, onSaved }: Props) {
@@ -75,6 +82,9 @@ function EventForm({
     power_fee: event?.power_fee ?? 500,
     contact_email: event?.contact_email ?? '',
     contact_line: event?.contact_line ?? '',
+    installments: event?.installment_min_percent != null,
+    installment_min_percent: event?.installment_min_percent ?? 50,
+    installment_due_at: toLocal(event?.installment_due_at),
     categories: (
       event?.product_categories ?? [
         'การ์ด / ของสะสม',
@@ -94,6 +104,9 @@ function EventForm({
     const contactEmail = f.contact_email.trim()
     if (contactEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contactEmail))
       return toast.error('อีเมลสำหรับตอบกลับไม่ถูกต้อง')
+    const minPct = Math.round(Number(f.installment_min_percent))
+    if (f.installments && !(minPct >= 1 && minPct <= 100))
+      return toast.error('ขั้นต่ำต้องอยู่ระหว่าง 1–100%')
     save.mutate(
       {
         id: event?.id,
@@ -111,6 +124,10 @@ function EventForm({
         power_fee: Number(f.power_fee) || 0,
         contact_email: contactEmail || null,
         contact_line: f.contact_line.trim() || null,
+        installment_min_percent: f.installments ? minPct : null,
+        installment_due_at: f.installments
+          ? fromLocal(f.installment_due_at)
+          : null,
         product_categories: f.categories
           .split('\n')
           .map((c) => c.trim())
@@ -287,6 +304,55 @@ function EventForm({
             />
           </div>
         </div>
+      </div>
+      <div className='grid gap-3 rounded-lg border p-3'>
+        <label className='flex items-start gap-3'>
+          <Checkbox
+            id='ev-inst'
+            checked={f.installments}
+            onCheckedChange={(v) => set('installments', v === true)}
+            className='mt-0.5'
+          />
+          <span>
+            <span className='block text-sm font-medium'>
+              ให้ทยอยโอนได้ (ชำระไม่เต็มจำนวน)
+            </span>
+            <span className='block text-xs text-muted-foreground'>
+              ลูกค้าโอนถึงขั้นต่ำแล้วโต๊ะล็อกไว้ให้ (สถานะ ชำระบางส่วน)
+              ครบยอดแล้วยืนยันอัตโนมัติ · ไม่เลือก = ต้องโอนเต็มจำนวน
+            </span>
+          </span>
+        </label>
+        {f.installments && (
+          <div className='grid grid-cols-[8rem_1fr] gap-3'>
+            <div className='grid content-start gap-2'>
+              <Label htmlFor='ev-inst-min'>ขั้นต่ำ (%)</Label>
+              <Input
+                id='ev-inst-min'
+                type='number'
+                min={1}
+                max={100}
+                value={f.installment_min_percent}
+                onChange={(e) =>
+                  set('installment_min_percent', Number(e.target.value))
+                }
+              />
+            </div>
+            <div className='grid content-start gap-2'>
+              <Label htmlFor='ev-inst-due'>ชำระครบภายใน</Label>
+              <Input
+                id='ev-inst-due'
+                type='datetime-local'
+                value={f.installment_due_at}
+                onChange={(e) => set('installment_due_at', e.target.value)}
+              />
+              <p className='text-xs text-muted-foreground'>
+                เลยกำหนดแล้วระบบไม่ยกเลิกเอง แค่ขึ้นป้าย &quot;เกินกำหนด&quot;
+                ในหลังบ้าน
+              </p>
+            </div>
+          </div>
+        )}
       </div>
       <div className='grid grid-cols-[8rem_1fr] gap-3'>
         <div className='grid content-start gap-2'>

@@ -1,5 +1,12 @@
 // verify-slip: check a payment slip with Slip2Go and confirm the booking when it passes.
 //
+// Installments (event.installment_min_percent set): any genuine slip counts by the amount
+// Slip2Go reads from it, and the booking moves by its cumulative paid total (pending ->
+// partially_paid -> confirmed; paying too much goes to admin review). Without installments
+// the slip must match what is still owed, exactly as before.
+// Slips an admin uploaded (payment_slips.added_by) are never auto-rejected: a failure stays
+// pending with a red warning until the admin counts or discards it.
+//
 // Body: { "slip_id": "<uuid>" } or { "booking_id": "<uuid>" } (its newest unchecked slip),
 //       plus optional "mock": "pass" | "fail" | "error" from the dev-mode toggle.
 // Each slip is sent to Slip2Go once; a slip that ended in "error" can be checked again.
@@ -82,7 +89,7 @@ Deno.serve(async (req) => {
     .or('verify_status.is.null,verify_status.eq.error')
   claim = slipId ? claim.eq('id', slipId) : claim.eq('booking_id', bookingId!)
   const { data: claimed, error: claimErr } = await claim.select(
-    'id, booking_id, image_path, created_at'
+    'id, booking_id, image_path, created_at, amount, added_by'
   )
   if (claimErr) return json({ error: claimErr.message }, 500)
   if (!claimed?.length)
@@ -137,11 +144,51 @@ Deno.serve(async (req) => {
     return v
   }
 
+  type Payment = {
+    status: string
+    paid: number
+    total: number
+    min_percent: number | null
+    min_amount: number
+    due_at: string | null
+    expires_at: string | null
+    pay_token: string
+    counted?: number
+  } | null
+
+  /** Where the booking's money stands now, for the customer's screen. */
+  const paymentOf = async (bookingId: string): Promise<Payment> => {
+    const { data } = await db
+      .from('bookings')
+      .select(
+        'status, paid_amount, total_amount, expires_at, pay_token, event:events(installment_min_percent, installment_due_at)'
+      )
+      .eq('id', bookingId)
+      .maybeSingle()
+    if (!data) return null
+    const ev = (Array.isArray(data.event) ? data.event[0] : data.event) as {
+      installment_min_percent: number | null
+      installment_due_at: string | null
+    } | null
+    const pct = ev?.installment_min_percent ?? null
+    const total = Number(data.total_amount)
+    return {
+      status: data.status,
+      paid: Number(data.paid_amount),
+      total,
+      min_percent: pct,
+      min_amount: pct == null ? total : Math.ceil((total * pct) / 100),
+      due_at: ev?.installment_due_at ?? null,
+      expires_at: data.expires_at,
+      pay_token: data.pay_token,
+    }
+  }
+
   try {
     const { data: booking, error: bErr } = await db
       .from('bookings')
       .select(
-        'id, total_amount, created_at, event:events(bank_account_no, bank_account_name)'
+        'id, total_amount, paid_amount, created_at, event:events(bank_account_no, bank_account_name, installment_min_percent)'
       )
       .eq('id', slip.booking_id)
       .single()
@@ -151,7 +198,13 @@ Deno.serve(async (req) => {
     ) as {
       bank_account_no: string | null
       bank_account_name: string | null
+      installment_min_percent: number | null
     } | null
+    const installments = event?.installment_min_percent != null
+    const owed = Math.max(
+      0,
+      Number(booking.total_amount) - Number(booking.paid_amount ?? 0)
+    )
 
     const { data: image, error: imgErr } = await db.storage
       .from('slips')
@@ -160,7 +213,9 @@ Deno.serve(async (req) => {
       throw new Error(imgErr?.message ?? 'slip image not found')
 
     const expected = {
-      amount: booking.total_amount,
+      // exact: what is still owed. any: the mock uses what the customer typed
+      amount: installments ? (slip.amount ?? owed) : owed,
+      amountRule: installments ? ('any' as const) : ('exact' as const),
       accountNo: event?.bank_account_no ?? null,
       accountName: event?.bank_account_name ?? null,
       notBefore: booking.created_at,
@@ -208,7 +263,7 @@ Deno.serve(async (req) => {
     const saved = await finish(verdict, raw)
 
     if (saved.status === 'passed' && autoApprove) {
-      const { error } = await db.rpc('auto_approve_slip', {
+      const { data: paid, error } = await db.rpc('auto_approve_slip', {
         p_slip_id: slip.id,
       })
       if (error) {
@@ -223,16 +278,21 @@ Deno.serve(async (req) => {
           result: 'passed',
           confirmed: false,
           message: saved.message,
+          payment: await paymentOf(slip.booking_id),
         })
       }
+      const payment = paid as Payment
       return json({
         result: 'passed',
-        confirmed: true,
+        confirmed: payment?.status === 'confirmed',
+        counted: true,
         message: saved.message,
+        payment,
         ...(mock && { mock }),
       })
     }
-    if (saved.status === 'failed' && autoReject) {
+    // an admin's own slip: never rejected by the machine, the admin decides
+    if (saved.status === 'failed' && autoReject && !slip.added_by) {
       const { data, error } = await db.rpc('auto_reject_slip', {
         p_slip_id: slip.id,
         p_reason: saved.message,
@@ -252,12 +312,14 @@ Deno.serve(async (req) => {
           attempts_left: Math.max(0, 3 - r.attempts),
           retry_until: r.retry_until,
           message: saved.message,
+          payment: await paymentOf(slip.booking_id),
         })
     }
     return json({
       result: saved.status,
       confirmed: false,
       message: saved.message,
+      payment: await paymentOf(slip.booking_id),
     })
   } catch (e) {
     const message =

@@ -16,12 +16,12 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { useTables, useTablesRealtime } from '@/features/events/data/api'
 import type { BoothTable } from '@/features/events/data/types'
+import { LookupForm } from '@/features/pay/lookup-form'
 import { priceOf, useBookedLogos, usePublicEvent } from './api'
 import { BookingHeader } from './components/booking-header'
 import { BookingPlan, PlanLegend } from './components/booking-plan'
 import { Cart } from './components/cart'
 import { CheckoutDialog } from './components/checkout-dialog'
-import { SlipForm } from './components/slip-form'
 import { ZoneCards } from './components/zone-cards'
 
 const route = getRouteApi('/book/$slug')
@@ -141,7 +141,7 @@ function BookingView({
             </div>
           </div>
           <Button variant='outline' onClick={() => setSlipOpen(true)}>
-            <Receipt /> ส่งสลิปการจองเดิม
+            <Receipt /> ชำระเพิ่ม / ส่งสลิปการจองเดิม
           </Button>
         </div>
         <div className='mt-6 flex flex-wrap gap-2'>
@@ -260,12 +260,12 @@ function BookingView({
       <Dialog open={slipOpen} onOpenChange={setSlipOpen}>
         <DialogContent className='sm:max-w-md'>
           <DialogHeader>
-            <DialogTitle>ส่งสลิปการจองเดิม</DialogTitle>
+            <DialogTitle>ชำระเพิ่ม / ส่งสลิปการจองเดิม</DialogTitle>
             <DialogDescription>
               ใช้เลขจองและเบอร์โทรที่กรอกตอนจอง
             </DialogDescription>
           </DialogHeader>
-          <SlipForm onDone={() => setSlipOpen(false)} />
+          <LookupForm onFound={() => setSlipOpen(false)} />
         </DialogContent>
       </Dialog>
     </Shell>

@@ -28,7 +28,7 @@ export type EmailLog = {
   to_email: string | null
   intended_email: string | null
   subject: string | null
-  kind: 'confirmation' | 'test' | 'resend'
+  kind: 'confirmation' | 'test' | 'resend' | 'partial'
   status: 'sent' | 'failed'
   resend_id: string | null
   error: string | null

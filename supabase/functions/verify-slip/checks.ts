@@ -21,7 +21,9 @@ export type Slip2GoResult = {
 }
 
 export type Expected = {
+  /** exact: the amount still owed. any: installments, any positive amount counts (see judge). */
   amount: number
+  amountRule?: 'exact' | 'any'
   accountNo: string | null // the event's receiving account, any format
   accountName: string | null
   notBefore: string // ISO time: transfers before the booking was made don't count
@@ -106,7 +108,14 @@ export function judge(
   const d = res.data
   if (usedElsewhere) return { status: 'failed', message: SLIP_BAD['200501'] }
 
-  if (typeof d.amount !== 'number' || Math.abs(d.amount - want.amount) > 0.001)
+  if (want.amountRule === 'any') {
+    // installments: whatever the slip says is counted (an overpayment goes to admin review)
+    if (typeof d.amount !== 'number' || !(d.amount > 0))
+      return { status: 'failed', message: 'อ่านยอดเงินในสลิปไม่ได้' }
+  } else if (
+    typeof d.amount !== 'number' ||
+    Math.abs(d.amount - want.amount) > 0.001
+  )
     return {
       status: 'failed',
       message: `ยอดในสลิป ${d.amount ?? '?'} บาท ไม่ตรงกับยอดที่ต้องชำระ ${want.amount} บาท`,
@@ -136,7 +145,13 @@ export function judge(
       }
   }
 
-  return { status: 'passed', message: 'สลิปถูกต้อง ยืนยันอัตโนมัติ' }
+  return {
+    status: 'passed',
+    message:
+      want.amountRule === 'any'
+        ? `สลิปถูกต้อง นับยอด ${d.amount} บาท`
+        : 'สลิปถูกต้อง ยืนยันอัตโนมัติ',
+  }
 }
 
 // ---------------------------------------------------------------- test mode

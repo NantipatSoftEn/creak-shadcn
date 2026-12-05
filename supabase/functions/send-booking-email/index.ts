@@ -3,6 +3,9 @@
 // Callers:
 //  - the database trigger bookings_confirmed_email (pg_net), header x-email-hook-secret,
 //    body { booking_id, kind: 'confirmation' }
+//  - public.count_booking_payment (pg_net, same secret) when a payment is counted but the booking
+//    is not fully paid: body { booking_id, kind: 'partial', payment_id } -> "รับชำระบางส่วนแล้ว",
+//    with the customer's pay page link (needs PUBLIC_SITE_URL, e.g. https://book.example.com)
 //  - admins (Google sign-in listed in public.admins), with their user JWT:
 //      { action: 'send', booking_id, kind: 'resend' }  -> send again ("ส่งอีเมลอีกครั้ง")
 //      { action: 'preview', booking_id }               -> { subject, html, text }, nothing sent
@@ -10,11 +13,12 @@
 //      { action: 'status' }                            -> Resend domain status, redirect, recent logs
 //
 // Secrets: RESEND_API_KEY (required to send), EMAIL_FROM (optional), EMAIL_REDIRECT_TO (optional:
-// every email goes there instead), EMAIL_HOOK_SECRET (optional: else read from Vault through
+// every email goes there instead), PUBLIC_SITE_URL (the booking site, for pay-page links), EMAIL_HOOK_SECRET (optional: else read from Vault through
 // public.email_hook_secret()). Deploy with --no-verify-jwt; this function checks callers itself.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { type EmailBooking, renderConfirmation } from './template.ts'
 import { M7, missingM7, renderMayucard7 } from './mayucard7.ts'
+import { renderPartial } from './partial.ts'
 
 const DOMAIN = 'event.impiko.com'
 const DAILY_LIMIT = 100
@@ -79,8 +83,17 @@ type BookingRow = {
   power_fee: number
   needs_power: boolean
   status: string
+  paid_amount: number
+  pay_token: string
+  expires_at: string | null
+  confirmed_at: string | null
   confirmation_email_sent_at: string | null
-  event: EmailBooking['event']
+  event:
+    | (NonNullable<EmailBooking['event']> & {
+        installment_min_percent: number | null
+        installment_due_at: string | null
+      })
+    | null
   booking_tables: {
     price: number
     table: { code: string; zone: { name: string } | null } | null
@@ -91,8 +104,9 @@ async function loadBooking(id: string): Promise<BookingRow | null> {
   const { data, error } = await db
     .from('bookings')
     .select(
-      'id, booking_no, customer_name, shop_name, email, total_amount, power_fee, needs_power, status, confirmation_email_sent_at, ' +
-        'event:events(name, venue, starts_at, ends_at, contact_email, contact_line), ' +
+      'id, booking_no, customer_name, shop_name, email, total_amount, power_fee, needs_power, status, ' +
+        'paid_amount, pay_token, expires_at, confirmed_at, confirmation_email_sent_at, ' +
+        'event:events(name, venue, starts_at, ends_at, contact_email, contact_line, installment_min_percent, installment_due_at), ' +
         'booking_tables(price, table:tables(code, zone:zones(name)))'
     )
     .eq('id', id)
@@ -120,7 +134,7 @@ const toEmailBooking = (b: BookingRow): EmailBooking => ({
 
 // ---------------------------------------------------------------- sending
 
-type Kind = 'confirmation' | 'resend' | 'test'
+type Kind = 'confirmation' | 'resend' | 'test' | 'partial'
 type SendResult = {
   ok: boolean
   id: string | null
@@ -222,7 +236,11 @@ async function sendForBooking(b: BookingRow, kind: 'confirmation' | 'resend') {
     intended: b.email?.trim() || null,
     ...mail,
     replyTo: b.event?.contact_email?.trim() || null,
-    idempotencyKey: kind === 'confirmation' ? `confirmation-${b.id}` : undefined,
+    // a booking can be confirmed again after a table change: one key per confirmation
+    idempotencyKey:
+      kind === 'confirmation'
+        ? `confirmation-${b.id}-${b.confirmed_at ?? ''}`
+        : undefined,
   })
   await db
     .from('bookings')
@@ -241,6 +259,42 @@ async function sendForBooking(b: BookingRow, kind: 'confirmation' | 'resend') {
     )
     .eq('id', b.id)
   return r
+}
+
+/** "รับชำระบางส่วนแล้ว": paid / remaining / due date and the pay link. Booking columns untouched. */
+async function sendPartial(b: BookingRow, paymentId: string | null) {
+  let justPaid: number | null = null
+  if (paymentId) {
+    const { data } = await db
+      .from('booking_payments')
+      .select('amount')
+      .eq('id', paymentId)
+      .eq('booking_id', b.id)
+      .maybeSingle()
+    if (data) justPaid = Number(data.amount)
+  }
+  const site = env('PUBLIC_SITE_URL')?.replace(/\/+$/, '') ?? null
+  const mail = renderPartial({
+    booking_no: b.booking_no,
+    customer_name: b.customer_name,
+    shop_name: b.shop_name,
+    total_amount: b.total_amount,
+    paid_amount: Number(b.paid_amount),
+    just_paid: justPaid,
+    min_percent: b.event?.installment_min_percent ?? null,
+    hold_until: b.status === 'pending_payment' ? b.expires_at : null,
+    due_at: b.event?.installment_due_at ?? null,
+    event_name: b.event?.name ?? null,
+    pay_url: site ? `${site}/pay/${b.pay_token}` : null,
+  })
+  return deliver({
+    bookingId: b.id,
+    kind: 'partial',
+    intended: b.email?.trim() || null,
+    ...mail,
+    replyTo: b.event?.contact_email?.trim() || null,
+    idempotencyKey: paymentId ? `partial-${paymentId}` : undefined,
+  })
 }
 
 // ---------------------------------------------------------------- status
@@ -322,6 +376,7 @@ Deno.serve(async (req) => {
   const body = (await req.json().catch(() => ({}))) as {
     action?: string
     booking_id?: string
+    payment_id?: string
     kind?: string
     to?: string
     template?: string
@@ -336,6 +391,14 @@ Deno.serve(async (req) => {
     if (!body.booking_id) return json({ error: 'booking_id required' }, 400)
     const b = await loadBooking(body.booking_id)
     if (!b) return json({ error: 'booking not found' }, 404)
+    if (body.kind === 'partial') {
+      if (Number(b.paid_amount) >= b.total_amount)
+        return json({ skipped: 'fully paid' })
+      if (!['pending_payment', 'partially_paid'].includes(b.status))
+        return json({ skipped: `status ${b.status}` })
+      const r = await sendPartial(b, body.payment_id ?? null)
+      return json(r, r.ok ? 200 : 502)
+    }
     if (b.status !== 'confirmed') return json({ skipped: 'not confirmed' })
     if (b.confirmation_email_sent_at) return json({ skipped: 'already sent' })
     const r = await sendForBooking(b, 'confirmation')

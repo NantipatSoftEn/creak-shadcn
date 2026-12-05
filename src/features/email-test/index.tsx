@@ -459,6 +459,7 @@ const kindLabel: Record<EmailLog['kind'], string> = {
   confirmation: 'ยืนยันอัตโนมัติ',
   resend: 'ส่งอีกครั้ง',
   test: 'ทดสอบ',
+  partial: 'รับชำระบางส่วน',
 }
 
 function LogsCard() {

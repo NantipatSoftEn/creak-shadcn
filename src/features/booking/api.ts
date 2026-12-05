@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { supabase, unwrap } from '@/lib/supabase'
 import type {
+  BookingStatus,
   BoothTable,
   LayoutShape,
   McEvent,
@@ -64,9 +65,25 @@ export type CreatedBooking = {
   booking_no: string
   total_amount: number
   expires_at: string | null
+  /** secret for the customer's pay page /pay/<token> */
+  pay_token: string
   verify?: SlipCheck
   /** the phone used to book, so the customer can send a new slip right away */
   phone?: string
+}
+
+/** Where a booking's money stands, as verify-slip reports it after a slip. */
+export type PaymentState = {
+  status: BookingStatus
+  paid: number
+  total: number
+  min_percent: number | null
+  min_amount: number
+  due_at: string | null
+  expires_at: string | null
+  pay_token: string
+  /** what this slip added */
+  counted?: number
 }
 
 /** What the verify-slip Edge Function says about a slip. */
@@ -80,6 +97,9 @@ export type SlipCheck = {
   /** the 3rd failed slip: the booking was cancelled and its tables freed */
   cancelled?: boolean
   attempts_left?: number
+  /** the slip was genuine and its amount was added to the booking's paid total */
+  counted?: boolean
+  payment?: PaymentState | null
 }
 
 /**
@@ -150,7 +170,7 @@ export function useCreateBooking() {
           p_needs_power: a.form.needs_power,
           p_logo_path: logoPath,
           p_slip_path: slipPath,
-          p_slip_amount: a.slipAmount,
+          p_slip_amount: a.slipAmount == null ? null : Math.round(a.slipAmount),
         })
       ) as CreatedBooking[]
       const booking = rows[0]
@@ -160,30 +180,100 @@ export function useCreateBooking() {
   })
 }
 
+/** Send a slip from the pay page or the booking's done screen (by the booking's pay token). */
 export function useSubmitSlip() {
   return useMutation({
     mutationFn: async (a: {
-      bookingNo: string
-      phone: string
+      token: string
+      folder: string
       file: File
       amount: number | null
-      transferredAt: string | null
     }) => {
-      const path = await upload(
-        'slips',
-        a.bookingNo.trim().toUpperCase(),
-        a.file
-      )
+      const path = await upload('slips', a.folder, a.file)
       const slipId = unwrap(
-        await supabase.rpc('submit_slip', {
-          p_booking_no: a.bookingNo.trim().toUpperCase(),
-          p_phone: a.phone,
+        await supabase.rpc('submit_payment_slip', {
+          p_token: a.token,
           p_image_path: path,
-          p_amount: a.amount,
-          p_transferred_at: a.transferredAt,
+          p_amount: a.amount == null ? null : Math.round(a.amount),
         })
       ) as string
       return checkSlip({ slipId })
+    },
+  })
+}
+
+// ------------------------------------------------------------------ pay page
+
+export type PayPage = {
+  booking_no: string
+  status: BookingStatus
+  shop_name: string | null
+  customer_name: string
+  total_amount: number
+  paid_amount: number
+  power_fee: number
+  expires_at: string | null
+  created_at: string
+  event: Pick<
+    McEvent,
+    | 'name'
+    | 'slug'
+    | 'bank_name'
+    | 'bank_account_no'
+    | 'bank_account_name'
+    | 'bank_info'
+    | 'hold_minutes'
+    | 'installment_min_percent'
+    | 'installment_due_at'
+  >
+  tables: { code: string; price: number }[]
+  payments: {
+    id: string
+    kind: 'slip' | 'cash' | 'refund'
+    amount: number
+    created_at: string
+  }[]
+  slips: {
+    id: string
+    status: 'pending' | 'rejected'
+    amount: number | null
+    created_at: string
+    reject_reason: string | null
+    verify_status: string | null
+  }[]
+}
+
+export const payPageKey = (token: string) => ['pay-page', token] as const
+
+export function usePayPage(token: string) {
+  return useQuery({
+    queryKey: payPageKey(token),
+    queryFn: async () =>
+      unwrap(
+        await supabase.rpc('payment_page', { p_token: token })
+      ) as PayPage | null,
+  })
+}
+
+/** booking no. + phone -> pay token, through the rate-limited booking-lookup function. */
+export function useLookupBooking() {
+  return useMutation({
+    mutationFn: async (a: { bookingNo: string; phone: string }) => {
+      const { data, error } = await supabase.functions.invoke<{
+        token?: string
+        error?: string
+      }>('booking-lookup', {
+        body: { booking_no: a.bookingNo.trim(), phone: a.phone },
+      })
+      if (data?.token) return data.token
+      // non-2xx: the function's own message is in the response body
+      let msg = data?.error
+      const ctx = (error as { context?: Response } | null)?.context
+      if (!msg && ctx && typeof ctx.json === 'function')
+        msg = (
+          (await ctx.json().catch(() => null)) as { error?: string } | null
+        )?.error
+      throw new Error(msg ?? 'ค้นหาไม่ได้ในตอนนี้ ลองใหม่อีกครั้ง')
     },
   })
 }
@@ -197,6 +287,7 @@ export function friendlyError(msg: string) {
     ['booking not found', 'ไม่พบเลขจองนี้ หรือเบอร์โทรไม่ตรง'],
     ['hold has expired', 'หมดเวลาชำระเงินแล้ว กรุณาจองใหม่'],
     ['cannot take a slip', 'การจองนี้ส่งสลิปไม่ได้แล้ว'],
+    ['slip image is required', 'กรุณาแนบรูปสลิป'],
   ]
   return map.find(([k]) => msg.includes(k))?.[1] ?? msg
 }

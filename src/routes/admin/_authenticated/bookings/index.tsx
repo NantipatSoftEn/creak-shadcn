@@ -7,6 +7,7 @@ const searchSchema = z.object({
     .enum([
       'pending_payment',
       'awaiting_review',
+      'partially_paid',
       'confirmed',
       'rejected',
       'cancelled',
@@ -16,6 +17,8 @@ const searchSchema = z.object({
     .optional()
     .catch(undefined),
   event: z.string().optional().catch(undefined),
+  /** extra filters on money: overdue, owes a refund, stranded */
+  flag: z.enum(['overdue', 'refund', 'stranded']).optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/admin/_authenticated/bookings/')({
