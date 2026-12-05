@@ -14,9 +14,21 @@
 // public.email_hook_secret()). Deploy with --no-verify-jwt; this function checks callers itself.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { type EmailBooking, renderConfirmation } from './template.ts'
+import { M7, missingM7, renderMayucard7 } from './mayucard7.ts'
 
 const DOMAIN = 'event.impiko.com'
 const DAILY_LIMIT = 100
+const QR_URL = `${Deno.env.get('SUPABASE_URL')}/storage/v1/object/public/${M7.qrPath}`
+
+type TemplateId = 'default' | 'mayucard7'
+const templateOf = (t: unknown): TemplateId => (t === 'mayucard7' ? 'mayucard7' : 'default')
+
+/** Preview and test sends can pick a template; real confirmations and resends use 'default'. */
+function render(b: EmailBooking, t: TemplateId) {
+  if (t === 'mayucard7')
+    return { ...renderMayucard7(b, QR_URL), missing: missingM7(b) }
+  return { ...renderConfirmation(b), missing: [] as string[] }
+}
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -293,6 +305,11 @@ async function status() {
     logs: logs ?? [],
     today_sent: count ?? 0,
     daily_limit: DAILY_LIMIT,
+    templates: [
+      { id: 'default', label: 'แบบเดิม (ใช้กับอีเมลจริง)' },
+      { id: 'mayucard7', label: 'MAYUCARD 7 (ทดสอบ)' },
+    ],
+    qr_url: QR_URL,
   }
 }
 
@@ -307,6 +324,7 @@ Deno.serve(async (req) => {
     booking_id?: string
     kind?: string
     to?: string
+    template?: string
   }
 
   // ---- database trigger
@@ -341,13 +359,16 @@ Deno.serve(async (req) => {
     const b = await loadBooking(body.booking_id)
     if (!b) return json({ error: 'ไม่พบการจองนี้' }, 404)
 
+    const template = templateOf(body.template)
     if (body.action === 'preview')
-      return json(renderConfirmation(toEmailBooking(b)))
+      return json({ template, ...render(toEmailBooking(b), template) })
 
     if (body.action === 'test') {
       const to = body.to?.trim() ?? ''
       if (!isEmail(to)) return json({ error: 'อีเมลปลายทางไม่ถูกต้อง' }, 400)
-      const mail = renderConfirmation(toEmailBooking(b))
+      const { missing, ...mail } = render(toEmailBooking(b), template)
+      if (missing.length)
+        return json({ error: `ข้อมูลไม่ครบ: ${missing.join(', ')}` }, 400)
       const r = await deliver({
         bookingId: b.id,
         kind: 'test',

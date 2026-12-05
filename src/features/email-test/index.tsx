@@ -1,12 +1,16 @@
 import { useState } from 'react'
 import { format } from 'date-fns'
 import {
+  Info,
   Loader2,
   MailWarning,
+  Monitor,
   RefreshCw,
   Send,
   ShieldAlert,
   ShieldCheck,
+  Smartphone,
+  TriangleAlert,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -43,7 +47,9 @@ import { AdminPage } from '@/features/events/components/admin-page'
 import { bookingStatusLabel } from '@/features/events/data/constants'
 import type { BookingStatus } from '@/features/events/data/types'
 import {
+  defaultTemplates,
   type EmailLog,
+  type EmailTemplateId,
   useBookingOptions,
   useEmailPreview,
   useEmailStatus,
@@ -57,6 +63,7 @@ const verified = (s?: string) => s === 'verified'
 
 export function EmailTest() {
   const [bookingId, setBookingId] = useState<string | null>(null)
+  const [template, setTemplate] = useState<EmailTemplateId>('mayucard7')
   return (
     <AdminPage
       title='ทดสอบอีเมล'
@@ -65,9 +72,14 @@ export function EmailTest() {
       <RedirectBanner />
       <div className='grid gap-4 lg:grid-cols-2'>
         <DomainCard />
-        <TestSendCard bookingId={bookingId} onBooking={setBookingId} />
+        <TestSendCard
+          bookingId={bookingId}
+          onBooking={setBookingId}
+          template={template}
+          onTemplate={setTemplate}
+        />
       </div>
-      <PreviewCard bookingId={bookingId} />
+      <PreviewCard bookingId={bookingId} template={template} />
       <LogsCard />
     </AdminPage>
   )
@@ -86,9 +98,8 @@ function RedirectBanner() {
       <ShieldAlert />
       <AlertTitle>อีเมลทุกฉบับถูกส่งไปที่ {data.redirect_to}</AlertTitle>
       <AlertDescription>
-        EMAIL_REDIRECT_TO เปิดอยู่ ลูกค้าจะไม่ได้รับอีเมลจริง
-        หัวเรื่องจะขึ้นต้นด้วย [ถึง: อีเมลจริง] ลบ secret
-        นี้ก่อนเปิดให้ลูกค้าจริงจอง
+        EMAIL_REDIRECT_TO เปิดอยู่ ลูกค้าจะไม่ได้รับอีเมลจริง หัวเรื่องจะขึ้นต้นด้วย [ถึง:
+        อีเมลจริง] ลบ secret นี้ก่อนเปิดให้ลูกค้าจริงจอง
       </AlertDescription>
     </Alert>
   )
@@ -244,24 +255,56 @@ function BookingPicker({
   )
 }
 
+function TemplatePicker({
+  value,
+  onChange,
+}: {
+  value: EmailTemplateId
+  onChange: (id: EmailTemplateId) => void
+}) {
+  const { data } = useEmailStatus()
+  const options = data?.templates?.length ? data.templates : defaultTemplates
+  return (
+    <Select value={value} onValueChange={(v) => onChange(v as EmailTemplateId)}>
+      <SelectTrigger className='w-full'>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((t) => (
+          <SelectItem key={t.id} value={t.id}>
+            {t.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
 function TestSendCard({
   bookingId,
   onBooking,
+  template,
+  onTemplate,
 }: {
   bookingId: string | null
   onBooking: (id: string) => void
+  template: EmailTemplateId
+  onTemplate: (id: EmailTemplateId) => void
 }) {
   const { user } = useSession()
   const [to, setTo] = useState<string | null>(null)
   const address = to ?? user?.email ?? ''
   const send = useTestEmail()
+  // shares the cache with PreviewCard, so no extra request
+  const preview = useEmailPreview(bookingId, template)
+  const missing = preview.data?.missing ?? []
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!bookingId) return toast.error('เลือกการจองก่อน')
     if (!address.trim()) return toast.error('ใส่อีเมลปลายทาง')
     send.mutate(
-      { bookingId, to: address.trim() },
+      { bookingId, to: address.trim(), template },
       {
         onSuccess: (r) =>
           r.ok
@@ -277,12 +320,19 @@ function TestSendCard({
       <CardHeader>
         <CardTitle>ส่งอีเมลทดสอบ</CardTitle>
         <CardDescription>
-          ใช้ข้อมูลการจองจริง หัวเรื่องขึ้นต้นด้วย [ทดสอบ]
-          ไม่เปลี่ยนสถานะอีเมลของการจอง
+          ใช้ข้อมูลการจองจริง หัวเรื่องขึ้นต้นด้วย [ทดสอบ] ไม่เปลี่ยนสถานะอีเมลของการจอง
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={submit} className='grid gap-4'>
+          <div className='grid gap-2'>
+            <Label>แบบอีเมล</Label>
+            <TemplatePicker value={template} onChange={onTemplate} />
+            <p className='flex items-start gap-1.5 text-xs text-muted-foreground'>
+              <Info className='mt-0.5 size-3.5 shrink-0' />
+              อีเมลจริงที่ส่งถึงลูกค้ายังใช้แบบเดิม จนกว่าจะสั่งเปลี่ยน
+            </p>
+          </div>
           <div className='grid gap-2'>
             <Label>การจอง</Label>
             <BookingPicker value={bookingId} onChange={onBooking} />
@@ -296,7 +346,18 @@ function TestSendCard({
               onChange={(e) => setTo(e.target.value)}
             />
           </div>
-          <Button type='submit' disabled={send.isPending || !bookingId}>
+          {missing.length > 0 && (
+            <Alert className='border-amber-500 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200'>
+              <TriangleAlert />
+              <AlertDescription className='text-inherit'>
+                ข้อมูลที่ต้องใช้ยังไม่ครบ: {missing.join(', ')}
+              </AlertDescription>
+            </Alert>
+          )}
+          <Button
+            type='submit'
+            disabled={send.isPending || !bookingId || missing.length > 0}
+          >
             {send.isPending ? <Loader2 className='animate-spin' /> : <Send />}
             ส่งทดสอบ
           </Button>
@@ -308,17 +369,66 @@ function TestSendCard({
 
 /* ------------------------------------------------------------ preview */
 
-function PreviewCard({ bookingId }: { bookingId: string | null }) {
-  const { data, isFetching, error } = useEmailPreview(bookingId)
+const previewWidths = {
+  mobile: { label: 'มือถือ', px: 375, icon: Smartphone },
+  desktop: { label: 'เดสก์ท็อป', px: 600, icon: Monitor },
+} as const
+
+function PreviewCard({
+  bookingId,
+  template,
+}: {
+  bookingId: string | null
+  template: EmailTemplateId
+}) {
+  const { data, isFetching, error } = useEmailPreview(bookingId, template)
+  const [width, setWidth] = useState<keyof typeof previewWidths>('mobile')
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>ตัวอย่างอีเมล</CardTitle>
-        <CardDescription>
-          {data ? `หัวเรื่อง: ${data.subject}` : 'เลือกการจองเพื่อดูตัวอย่าง'}
-        </CardDescription>
+      <CardHeader className='flex flex-row flex-wrap items-start justify-between gap-2'>
+        <div className='grid gap-1.5'>
+          <CardTitle>ตัวอย่างอีเมล</CardTitle>
+          {!bookingId && (
+            <CardDescription>เลือกการจองเพื่อดูตัวอย่าง</CardDescription>
+          )}
+        </div>
+        <div className='flex gap-1' role='group' aria-label='ความกว้างตัวอย่าง'>
+          {(Object.keys(previewWidths) as (keyof typeof previewWidths)[]).map(
+            (k) => {
+              const w = previewWidths[k]
+              const Icon = w.icon
+              return (
+                <Button
+                  key={k}
+                  type='button'
+                  size='sm'
+                  variant={width === k ? 'default' : 'outline'}
+                  aria-pressed={width === k}
+                  onClick={() => setWidth(k)}
+                >
+                  <Icon />
+                  {w.label} {w.px}px
+                </Button>
+              )
+            }
+          )}
+        </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className='grid gap-3'>
+        {data && !isFetching && (
+          <div className='rounded-md border bg-muted/40 px-3 py-2 text-sm'>
+            <span className='text-muted-foreground'>หัวเรื่อง: </span>
+            <span className='font-medium break-words'>{data.subject}</span>
+          </div>
+        )}
+        {data && !isFetching && data.missing.length > 0 && (
+          <Alert className='border-amber-500 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200'>
+            <TriangleAlert />
+            <AlertDescription className='text-inherit'>
+              ข้อมูลที่ต้องใช้ยังไม่ครบ: {data.missing.join(', ')}
+            </AlertDescription>
+          </Alert>
+        )}
         {isFetching && <Skeleton className='h-96' />}
         {error && (
           <Alert variant='destructive'>
@@ -328,12 +438,15 @@ function PreviewCard({ bookingId }: { bookingId: string | null }) {
           </Alert>
         )}
         {data && !isFetching && (
-          <iframe
-            title='ตัวอย่างอีเมล'
-            sandbox=''
-            srcDoc={data.html}
-            className='h-[640px] w-full rounded-md border bg-white'
-          />
+          <div className='overflow-x-auto'>
+            <iframe
+              title='ตัวอย่างอีเมล'
+              sandbox=''
+              srcDoc={data.html}
+              style={{ width: previewWidths[width].px }}
+              className='mx-auto block h-[720px] max-w-none rounded-md border bg-white'
+            />
+          </div>
         )}
       </CardContent>
     </Card>
@@ -355,8 +468,8 @@ function LogsCard() {
       <CardHeader>
         <CardTitle>ส่งล่าสุด 20 ฉบับ</CardTitle>
         <CardDescription>
-          วันนี้ส่งแล้ว {data?.today_sent ?? 0} / {data?.daily_limit ?? 100}{' '}
-          ฉบับ (โควตาฟรีของ Resend ต่อวัน)
+          วันนี้ส่งแล้ว {data?.today_sent ?? 0} / {data?.daily_limit ?? 100} ฉบับ
+          (โควตาฟรีของ Resend ต่อวัน)
         </CardDescription>
       </CardHeader>
       <CardContent>

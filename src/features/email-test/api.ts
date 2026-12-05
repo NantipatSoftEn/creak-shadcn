@@ -36,6 +36,24 @@ export type EmailLog = {
   booking: { booking_no: string } | null
 }
 
+export type EmailTemplateId = 'default' | 'mayucard7'
+
+export type EmailTemplateOption = { id: EmailTemplateId; label: string }
+
+export const defaultTemplates: EmailTemplateOption[] = [
+  { id: 'default', label: 'แบบเดิม (ใช้กับอีเมลจริง)' },
+  { id: 'mayucard7', label: 'MAYUCARD 7 (ทดสอบ)' },
+]
+
+export type EmailPreview = {
+  template: EmailTemplateId
+  subject: string
+  html: string
+  text: string
+  /** Required data that is missing; a test send is refused while any is. */
+  missing: string[]
+}
+
 export type EmailStatus = {
   domain_name: string
   domain: ResendDomain | null
@@ -46,6 +64,8 @@ export type EmailStatus = {
   logs: EmailLog[]
   today_sent: number
   daily_limit: number
+  templates?: EmailTemplateOption[]
+  qr_url?: string
 }
 
 export type SendResult = {
@@ -90,24 +110,39 @@ export function useEmailStatus() {
   })
 }
 
-export function useEmailPreview(bookingId: string | null) {
+export function useEmailPreview(
+  bookingId: string | null,
+  template: EmailTemplateId
+) {
   return useQuery({
-    queryKey: ['email-preview', bookingId],
+    queryKey: ['email-preview', bookingId, template],
     enabled: !!bookingId,
     retry: false,
-    queryFn: () =>
-      call<{ subject: string; html: string; text: string }>({
+    queryFn: async () => {
+      const p = await call<Partial<EmailPreview>>({
         action: 'preview',
         booking_id: bookingId,
-      }),
+        template,
+      })
+      return { ...p, template, missing: p.missing ?? [] } as EmailPreview
+    },
   })
 }
 
 export function useTestEmail() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (a: { bookingId: string; to: string }) =>
-      call<SendResult>({ action: 'test', booking_id: a.bookingId, to: a.to }),
+    mutationFn: (a: {
+      bookingId: string
+      to: string
+      template: EmailTemplateId
+    }) =>
+      call<SendResult>({
+        action: 'test',
+        booking_id: a.bookingId,
+        to: a.to,
+        template: a.template,
+      }),
     onSettled: () => qc.invalidateQueries({ queryKey: emailStatusKey }),
   })
 }
